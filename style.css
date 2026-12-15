@@ -1,0 +1,159 @@
+h1 {
+    color: #A5B4FC;
+}
+p {
+    color: #A5B4FC;
+}
+p {
+/* J'en profite pour
+ajouter un commentaire
+sur plusieurs lignesdgvfxcgwdsgycgwugcydygwcwskgcyswgk
+dhdbjbwfbdfygxyvdygywvgdyuxgvyugyxudgvdxgvxgvygxylvdvywxdbdxuihvwdiugvduwigvdpw uhdgxyvbpdixlvdyxvldxv
+vdbvdfbeshufbdxyyfvdvbyxdbyvbodvdhipxd salut ddwsfuswhfifgwyfwxgyufdsgyfgsouuegfduxufdygghdpxghdep
+gdrhgrdighuihgiusegheusghosegdrurghxdugdughgsgsdgsdg */
+    color: #A5B4FC;
+}
+h1 {
+    color: #A5B4FC;
+}
+
+p {
+    color: #A5B4FC;
+}
+h1, p
+{
+    color: #A5B4FC;
+}
+.ma-classe {
+    color: #A5B4FC;
+}
+#logo {
+/* Indiquez les propriétés CSS ici */
+}
+.ma-classe {
+    color: #A5B4FC;
+}
+
+.grand-texte {
+    font-size: 30px;
+}
+balise1
+{
+    propriete1: valeur1;
+    propriete2: valeur2;
+/* … */
+}
+balise
+{
+    font-family: nom-police;
+}
+font-family: 'Roboto', sans-serif;
+h1 {
+    color: blue;
+}
+body {
+    background-color: black; /* Le fond de la page sera noir */
+    color: white; /* Le texte de la page sera blanc */
+}
+body {
+    background-color: black; /* Le fond de la page sera noir */
+    color: white; /* Le texte de la page sera blanc */
+}
+
+h1 {
+    color: purple;
+}
+body {
+    font-family: sans-serif;
+    margin: 0; /* Vous ne connaissez pas encore cette propriété mais elle permet de s'assurer que nos éléments prennent bien toute la largeur de la page */
+}
+
+.banniere {
+    padding: 100px; /* Vous ne connaissez pas encore cette propriété mais elle permet d'ajouter de l'espace dans notre élément*/
+    background-image: url('https://cf.preview.redd.it/kind-of-ugly-but-when-a-sulfur-spring-generates-on-the-edge-v0-jht7lqniwzxg1.png?width=1080&crop=smart&auto=webp&s=8ed809e9fafca4853fed4ebea37250136debbfe7');
+}
+
+h1 {
+    color: white;
+    text-align: center;
+}
+.banniere
+{
+    background: url("https://cf.preview.redd.it/kind-of-ugly-but-when-a-sulfur-spring-generates-on-the-edge-v0-jht7lqniwzxg1.png?width=1080&crop=smart&auto=webp&s=8ed809e9fafca4853fed4ebea37250136debbfe7") cover center;
+}
+.element {
+    border-top: 3px #EB5353 dotted;
+    border-right: 3px #F9D923 double;
+    border-bottom: 3px #36AE7C dashed;
+    border-left: 3px #187498 solid;
+}
+.element {
+    font-size: 25px;
+    background-color: skyblue;
+    border-left: 5px #187498 solid;
+    padding: 100px;
+}
+.element {
+    font-size: 25px;
+    background-color: skyblue;
+    border-radius: 10px;
+    padding: 100px;
+}
+.element {
+    font-size: 25px;
+    background-color: skyblue;
+    border-radius: 10px 30px 0px 90px;
+    padding: 100px;
+}
+.element {
+    font-size: 25px;
+    background-color: skyblue;
+    border-radius: 30% 70% 70% 30% / 30% 58% 42% 70%;
+    padding: 100px;
+}
+.element {
+    font-size: 25px;
+    background-color: skyblue;
+    border-radius: 10px;
+    box-shadow: 6px 6px 0px rgba(0, 0, 0);
+    padding: 100px;
+.element {
+    font-size: 25px;
+    background-color: skyblue;
+    border-radius: 10px;
+    box-shadow: 6px 6px 25px rgba(0, 0, 0, 0.5);
+    padding: 100px;
+}
+h1 {
+    font-size: 50px;
+    text-shadow: 3px 3px 0px rgba(0,0,0,0.2);
+    padding: 100px;
+}
+.mon-element:hover {
+    background-color: #BEAEE2;
+    color: white;
+}
+
+h1:hover {
+    color: #CDF0EA;
+}
+
+p:hover {
+    color: #F9CEEE;
+}
+a:active {
+    background-color: #C1FFD7;
+}
+a:focus {
+    background-color: #FCFFA6;
+}
+* {
+/* Insérez ici votre styldvvdxve */
+}
+<h3>Titre avec <em>texte important</em></h3>
+a[title] {
+/* Insérez ici votre style */
+}
+a[title="Cliquez ici"] {
+/* Insérez ici votre style */
+}

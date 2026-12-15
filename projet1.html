@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mes Photographies - </title>
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #1a2e25;
+      background: linear-gradient(to right, #1b4d3e, #4caf50, #2aa788);
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    /* Bouton pour revenir en arrière */
+    .btn-retour {
+      display: inline-block;
+      margin-bottom: 25px;
+      padding: 8px 16px;
+      background-color: #1b4d3e;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .btn-retour:hover {
+      background-color: #2e7d32;
+    }
+
+    h1 {
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      margin-top: 0;
+    }
+
+    /* Grille pour les petites images + descriptions */
+    .galerie-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    /* Carte individuelle pour chaque image */
+    .item-galerie {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 10px 12px rgba(0, 0, 0, 0.15);
+      text-align: center;
+    }
+
+    /* Petite taille d'image */
+    .item-galerie img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .item-galerie p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Lien pour revenir à la page principale -->
+    <a href="index.html" class="btn-retour">← Retour au site</a>
+
+    <h1>Mes photographies sur certains jeux</h1>
+
+    <section class="galerie-details">
+      
+      <!-- Photo 1 (Votre image déjà intégrée) -->
+      <div class="item-galerie">
+        <img src="2026-12-08_18.05.18.png" alt="Capture Minecraft 1 d'un coucher de soleil Minecraft prise avec des shaders">
+        <p>Un coucher de soleil dans les Nuage..... </p>
+      </div>
+
+      <!-- Photo 2 -->
+      <div class="item-galerie">
+        <img src="2026-12-08_18.38.12.png" alt="Capture 2">
+        <p> Encore un choucher de soleil Mais dans les Arbres .....</p>
+      </div>
+
+      <!-- Photo 3 -->
+      <div class="item-galerie">
+        <img src="2026-12-08_18.40.07.png" alt="Capture 3">
+        <p>un soleil dans un biome de glace .. Il fait froid ou s'est moi ?</p>
+      </div>
+      <!-- Photo 4 -->
+      <div class="item-galerie">
+        <img src="2026-12-08_18.37.13.png" alt="Capture 4">
+        <p>La lune avec la mer et des nuage </p>
+      </div>
+      <!-- Photo 3 -->
+      <div class="item-galerie">
+        <img src="2026-12-08_18.38.32.png" alt="Capture 5">
+        <p>Des champ et un soleil ... s'est égal a sa ! </p>
+      </div>
+
+    </section>
+  </div>
+
+</body>
+</html>
