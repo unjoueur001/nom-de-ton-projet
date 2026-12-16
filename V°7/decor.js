@@ -201,10 +201,102 @@
   R("#1d3f73", 10, 5, 1, 4); R("#e8e8e8", 9, 6); R("#1d3f73", 4, 6, 3, 1);
   R("#c9c9c9", 14, 1, 1, 6); R("#e63946", 12, 1, 2, 3);
 
+  const storageKey = "portfolio-lettres-v7";
+  const form = $("#lettre-form");
+  const nom = $("#lettre-nom");
+  const message = $("#lettre-message");
+  const site = $("#lettre-site");
+  const statut = $("#lettre-statut");
+  const liste = $("#lettre-liste");
+  const toutSupprimer = $("#lettre-tout-supprimer");
+
+  const lireLettres = () => {
+    try {
+      const valeur = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      return Array.isArray(valeur) ? valeur : [];
+    } catch {
+      return [];
+    }
+  };
+  const sauvegarder = (lettres) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(lettres));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const afficherLettres = () => {
+    if (!liste) return;
+    liste.replaceChildren();
+    const lettres = lireLettres();
+    if (!lettres.length) {
+      liste.append(el("li", "l-vide", "Aucune lettre enregistrée."));
+      if (toutSupprimer) toutSupprimer.hidden = true;
+      return;
+    }
+    if (toutSupprimer) toutSupprimer.hidden = false;
+    lettres.forEach((lettre) => {
+      const item = el("li");
+      item.append(el("p", "l-texte", lettre.message));
+      item.append(el("span", "l-meta", `${lettre.nom || "Anonyme"} · ${lettre.date || ""}`));
+      const sup = el("button", "l-sup", "Supprimer");
+      sup.type = "button";
+      sup.addEventListener("click", () => {
+        const restantes = lireLettres().filter((entry) => entry.id !== lettre.id);
+        sauvegarder(restantes);
+        afficherLettres();
+      });
+      item.append(sup);
+      liste.append(item);
+    });
+  };
+
   btn.addEventListener("click", () => {
     chat("chat:aller", { cible: $("#boite-zone"), texte: "Un conseil à partager sur GitHub ?" });
+    btn.classList.remove("secoue");
+    void btn.offsetWidth;
+    btn.classList.add("secoue");
     setTimeout(() => dlg.showModal(), calme ? 0 : 450);
+  });
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (site?.value) return;
+    const texte = message?.value.trim();
+    if (!texte) {
+      if (statut) {
+        statut.textContent = "Écris un message avant d'envoyer.";
+        statut.dataset.error = "true";
+      }
+      return;
+    }
+    const lettres = lireLettres();
+    lettres.unshift({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      nom: nom?.value.trim() || "Anonyme",
+      message: texte,
+      date: new Date().toLocaleString("fr-FR")
+    });
+    if (!sauvegarder(lettres)) {
+      if (statut) {
+        statut.textContent = "Impossible d'enregistrer la lettre sur cet appareil.";
+        statut.dataset.error = "true";
+      }
+      return;
+    }
+    if (statut) {
+      statut.textContent = "Lettre enregistrée.";
+      statut.dataset.error = "false";
+    }
+    form.reset();
+    afficherLettres();
+  });
+  toutSupprimer?.addEventListener("click", () => {
+    sauvegarder([]);
+    afficherLettres();
   });
   $("#lettre-fermer").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener("close", () => btn.classList.remove("secoue"));
+  afficherLettres();
 })();

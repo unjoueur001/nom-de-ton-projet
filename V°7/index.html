@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Portfolio — Photographie in-game, projets jeux vidéo, publications et ressources.">
-  <title>Portfolio &amp; Projets</title>
+  <meta name="description" content="Portfolio de Unjoueur001 — Photographie in-game avec shaders, projets et publications.">
+  <meta name="author" content="Unjoueur001">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Portfolio de Unjoueur001">
+  <meta property="og:description" content="Portfolio de Unjoueur001 — Photographie in-game avec shaders, projets et publications.">
+  <link rel="canonical" href="https://unjoueur001.github.io/nom-de-ton-projet/">
+  <title>Portfolio de Unjoueur001</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
   <script src="chat.js" defer></script>
@@ -29,7 +36,7 @@
     <header class="hero">
       <span class="hero-badge">Création &amp; Jeux vidéo</span>
       <h1>Portfolio</h1>
-      <p class="hero-subtitle">Photographie virtuelle avec shaders, développement de projets web et partage de ressources autour du jeu vidéo.</p>
+      <p class="hero-subtitle">Portfolio de Unjoueur001</p>
       <div class="hero-actions">
         <a href="#projets" class="btn btn-primary">Explorer le portfolio</a>
         <a href="projet2.html" class="btn btn-secondary">Voir les publications</a>
@@ -51,12 +58,11 @@
       </div>
 
       <main class="site-grid">
-        <!-- Projet 1 -->
         <article class="projet-card reveal" data-chat="Sélection de captures réalisées avec shaders.">
           <div class="chat-wrap" id="chat-wrap"><canvas id="chat" class="chat-pixel" width="24" height="24" tabindex="0" role="button" aria-label="Caresser le chat orange"></canvas></div>
           <div>
             <div class="img-wrap">
-              <img id="galerie-apercu" src="hiver.jpg" alt="Coucher de soleil dans Minecraft avec des shaders" class="projet-img" decoding="async" fetchpriority="high" width="400" height="200">
+              <img id="galerie-apercu" src="hiver.jpg" alt="Biome polaire enneigé avec ours polaires et soleil bas dans Minecraft" class="projet-img" decoding="async" fetchpriority="high" width="400" height="200">
             </div>
             <span class="etiquette">Photographie in-game</span>
             <h3>Galerie &amp; Shaders</h3>
@@ -65,26 +71,24 @@
           <a href="projet1.html" class="btn btn-primary">Découvrir la galerie →</a>
         </article>
 
-        <!-- Projet 2 -->
         <article class="projet-card reveal" data-chat="Retrouvez ici les publications et ressources.">
           <div>
             <div class="card-icon" aria-hidden="true">⌘</div>
             <span class="etiquette">Publications &amp; Ressources</span>
-            <h3>Espace Posts &amp; Fichiers</h3>
-            <p>Fil de publications dédié au partage de projets jeux vidéo, captures d'écran, archives téléchargeables et liens GitHub.</p>
+            <h3>Espace Posts &amp; Propositions</h3>
+            <p>Consultez mes publications officielles et proposez vos propres créations à l'approbation.</p>
           </div>
           <a href="projet2.html" class="btn btn-primary">Accéder aux posts →</a>
         </article>
 
-        <!-- Projet 3 -->
-        <article class="projet-card reveal" data-chat="De nouveaux projets sont en préparation.">
+        <article class="projet-card reveal" data-chat="Tu pensais vraiment trouver un 3e projet ici ?">
           <div>
             <div class="card-icon" aria-hidden="true">✦</div>
-            <span class="etiquette etiquette-neutre">En développement</span>
-            <h3>Prochaines créations</h3>
-            <p>De nouveaux projets interactifs, expérimentations web et ressources techniques seront bientôt publiés dans cet espace.</p>
+            <span class="etiquette etiquette-neutre">Projet secret</span>
+            <h3>Chargement à 99 %…</h3>
+            <p>Ce pôle de projet est presque terminé… depuis très longtemps. Promis, il arrive bientôt.</p>
           </div>
-          <a href="projet2.html" class="btn btn-outline">Suivre les nouveautés →</a>
+          <button type="button" id="troll-btn" class="btn btn-outline">Ne pas cliquer</button>
         </article>
       </main>
     </section>
@@ -118,17 +122,16 @@
       </div>
 
       <div class="panneau reveal">
-        <span class="panneau-titre">VISITES</span>
-        <div id="odometre" class="odometre" role="img" aria-label="Compteur de visites"></div>
-        <span class="panneau-pied">sur cet appareil</span>
+        <span class="panneau-titre">VISITES LOCALES</span>
+        <div id="odometre" class="odometre" role="img" aria-label="Compteur de visites sur cet appareil"></div>
+        <span class="panneau-pied">sur cet appareil uniquement</span>
       </div>
 
       <div class="boite reveal" id="boite-zone">
-        <a id="boite" class="boite-btn" href="https://github.com/unjoueur001/nom-de-ton-projet/issues/new" target="_blank" rel="noopener noreferrer" aria-label="Proposer une suggestion dans une issue GitHub publique">
+        <button type="button" id="boite" class="boite-btn" aria-haspopup="dialog" aria-label="Ouvrir la boîte à conseils">
           <canvas id="boite-cv" width="16" height="20" aria-hidden="true"></canvas>
-        </a>
-        <span class="boite-etiquette">Suggestion GitHub (publique)</span>
-        <span class="boite-info">Un compte GitHub est nécessaire. Le message sera public.</span>
+        </button>
+        <span class="boite-etiquette">Boîte à conseils</span>
       </div>
     </div>
 
@@ -137,9 +140,11 @@
         <h2 class="reveal">Crédits &amp; Mentions</h2>
         <ul>
           <li class="reveal"><span>Créateur du site</span><strong>Unjoueur001</strong></li>
-          <li class="reveal"><span>Aide au code</span><strong>Code Sonnet 5.5 faible</strong></li>
+          <li class="reveal"><span>Aide au code</span><strong>Claude Sonnet 5.5 faible</strong></li>
           <li class="reveal"><span>Aide au code</span><strong>Gemini 4 Hydrogen Medium</strong></li>
+          <li class="reveal"><span>Mascotte interactive</span><strong>Le chat</strong></li>
         </ul>
+        <p class="version-site">Version actuelle : V°6</p>
         <div class="saison-barre" role="group" aria-label="Choisir la période du thème">
           <span class="saison-label">Période :</span>
           <button type="button" class="saison-btn" data-saison="hiver">❄️ Hiver (Noël)</button>
@@ -151,5 +156,15 @@
     </div>
   </section>
 
+  <!-- Boîte à conseils : ouverture d'une issue publique sur GitHub -->
+  <dialog id="courrier" aria-labelledby="courrier-titre">
+    <h2 id="courrier-titre">Boîte à conseils (GitHub)</h2>
+    <p class="courrier-aide">Vous pouvez proposer une idée, signaler un bug ou laisser un avis en ouvrant une <strong>issue</strong> sur le dépôt GitHub du projet.</p>
+    <p class="courrier-aide"><strong>Important :</strong> votre message sera <strong>public</strong> et un <strong>compte GitHub</strong> est nécessaire pour le publier.</p>
+    <div class="courrier-actions">
+      <a class="btn btn-primary" href="https://github.com/unjoueur001/nom-de-ton-projet/issues/new" target="_blank" rel="noopener noreferrer">Ouvrir une issue GitHub ↗</a>
+      <button type="button" id="lettre-fermer" class="l-sup">Fermer</button>
+    </div>
+  </dialog>
 </body>
 </html>
