@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Publications, captures d'écran et ressources à télécharger.">
+  <title>Publications &amp; Ressources — Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+  <script src="projet2.js" defer></script>
+</head>
+<body>
+
+  <nav class="navbar" aria-label="Navigation principale">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand">Portfolio<span>.</span></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Portfolio</a></li>
+        <li><a href="projet1.html">Galerie</a></li>
+        <li><a href="projet2.html" class="active">Publications</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container posts-shell">
+    <a href="index.html" class="btn-retour">← Retour au portfolio</a>
+
+    <header class="page-header posts-top">
+      <span class="section-tag">Journal de bord &amp; Partage</span>
+      <h1>Publications &amp; Ressources</h1>
+      <p>Publiez vos projets jeux vidéo, captures d'écran, archives téléchargeables et liens vers vos dépôts GitHub.</p>
+    </header>
+
+    <div class="posts-layout">
+      <section class="post-composer" aria-labelledby="composer-title">
+        <h2 id="composer-title">Nouvelle publication</h2>
+        <form id="post-form">
+          <div class="post-field">
+            <label for="post-author">Auteur</label>
+            <input id="post-author" name="author" type="text" maxlength="40" placeholder="Votre nom ou pseudonyme" autocomplete="name" required>
+          </div>
+          <div class="post-field">
+            <label for="post-title">Titre du projet</label>
+            <input id="post-title" name="title" type="text" maxlength="100" placeholder="Ex. : Pack de shaders, Carte personnalisée…" required>
+          </div>
+          <div class="post-field">
+            <label for="post-description">Description</label>
+            <textarea id="post-description" name="description" maxlength="3000" placeholder="Présentez votre projet, son contexte et ses caractéristiques…" required></textarea>
+          </div>
+          <div class="post-field">
+            <label for="post-images">Captures d’écran</label>
+            <input id="post-images" name="images" type="file" accept="image/*" multiple>
+            <small>Formats image acceptés · 8 fichiers maximum.</small>
+          </div>
+          <div class="post-field">
+            <label for="post-files">Fichiers joints</label>
+            <input id="post-files" name="files" type="file" multiple>
+            <small>Archives, configurations ou documents · 8 fichiers maximum (50 Mo max).</small>
+          </div>
+          <div class="post-field">
+            <label for="post-links">Liens GitHub (HTTPS)</label>
+            <textarea id="post-links" name="links" placeholder="Un lien HTTPS par ligne (dépôt ou fichier raw)"></textarea>
+            <small>Seuls les liens sécurisés en HTTPS sont autorisés.</small>
+          </div>
+          <button class="btn btn-primary post-submit" type="submit">Publier</button>
+          <p id="posts-status" class="posts-status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="posts-note">Les publications et fichiers ajoutés sont stockés localement dans votre navigateur via IndexedDB.</p>
+      </section>
+
+      <section class="posts-feed" aria-labelledby="feed-title">
+        <div class="feed-header">
+          <h2 id="feed-title">Fil des publications</h2>
+          <span id="posts-count" class="feed-count">0 publication</span>
+        </div>
+        <div id="post-list" class="post-list" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="lightbox" aria-label="Capture agrandie">
+    <div class="lb-contenu">
+      <img src="" alt="">
+      <p></p>
+    </div>
+    <button type="button" class="lb-btn fermer" aria-label="Fermer">✕</button>
+  </dialog>
+
+</body>
+</html>
