@@ -173,15 +173,11 @@
     hiver: { src: "pierrehivert.gif", alt: "Pierre animée d'hiver" },
     printemps: { src: "pierreprintem.gif", alt: "Pierre animée de printemps" },
     ete: { src: "pierreété.gif", alt: "Pierre animée d'été" },
-    automne: { src: "pierre. auoten.gif", alt: "Pierre animée d'automne" }
+    automne: { src: "pierreauoten.gif", alt: "Pierre animée d'automne" }
   };
   const galerieImg = $("#galerie-apercu");
   const pierreZone = $("#pierre-zone");
   const pierreGif = $("#pierre-gif");
-  if (pierreGif && pierreZone) {
-    pierreGif.addEventListener("load", () => { pierreZone.hidden = false; });
-    pierreGif.addEventListener("error", () => { pierreZone.hidden = true; });
-  }
   const neigeCv = $("#neige");
   let flocons = [], neigeRaf = null, saisonCourante = "hiver";
 
@@ -335,9 +331,19 @@
       galerieImg.src = GALERIE_SAISONS[valide].src;
       galerieImg.alt = GALERIE_SAISONS[valide].alt;
     }
-    if (pierreGif && GIF_SAISONS[valide]) {
-      pierreGif.src = encodeURI(GIF_SAISONS[valide].src);
-      pierreGif.alt = GIF_SAISONS[valide].alt;
+    if (pierreGif && pierreZone && GIF_SAISONS[valide]) {
+      const url = encodeURI(GIF_SAISONS[valide].src);
+      const img = new Image();
+      img.onload = () => {
+        pierreGif.src = url;
+        pierreGif.alt = GIF_SAISONS[valide].alt;
+        pierreZone.hidden = false;
+        pierreZone.classList.add("visible");
+      };
+      img.onerror = () => {
+        pierreZone.hidden = true;
+      };
+      img.src = url;
     }
     dessinerSol(valide); dessinerArbres(valide); dessinerCabane(valide); majParticules(valide);
   };
