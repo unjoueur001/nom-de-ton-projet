@@ -155,12 +155,53 @@
   };
 
   $("#cabane-btn")?.addEventListener("click", () => {
-    chat("chat:aller", { cible: $("#cabane-zone"), texte: "Bien au chaud dans ma grande maison !", coeur: true });
+    chat("chat:aller", { cible: $("#cabane-zone"), texte: "Bien au chaud à côté de ma maison !", coeur: true });
   });
   $("#troll-btn")?.addEventListener("click", (e) => {
     e.stopPropagation();
     chat("chat:dire", { texte: "Je t'avais dit de ne pas cliquer !", coeur: false });
   });
+
+  /* ===== Pierre le caillou : dialogues saisonniers (bulle style caillou) ===== */
+  const PIERRE_DIALOGUES = {
+    hiver: [
+      "Brrr... j'ai trop froid, mon eau a gelé !",
+      "Gla-gla ! Un peu de soleil ne ferait pas de mal...",
+      "Mes cailloux claquent des dents tellement il fait froid !"
+    ],
+    ete: [
+      "Ouf, j'ai trop chaud ! Toute mon eau s'est évaporée...",
+      "Pfiou, je cuis au soleil comme un galet sur la plage !",
+      "Il fait une chaleur de four aujourd'hui !"
+    ],
+    printemps: [
+      "Je suis trop content ! Le printemps est là et ma fontaine coule !",
+      "Quel beau temps, je me sens super bien !",
+      "Vive le printemps, l'eau est toute fraîche !"
+    ],
+    automne: [
+      "Je suis encore trop content ! J'adore les feuilles d'automne !",
+      "L'automne c'est parfait, ni trop chaud ni trop froid !",
+      "Tout va bien pour un caillou heureux !"
+    ]
+  };
+  const pierreBtn = $("#pierre-btn");
+  const bullePierre = $("#bulle-pierre");
+  let timerPierre = null, dernierePierre = -1;
+  const faireParlerPierre = () => {
+    if (!bullePierre) return;
+    const phrases = PIERRE_DIALOGUES[saisonCourante] || PIERRE_DIALOGUES.hiver;
+    let idx;
+    do { idx = Math.floor(Math.random() * phrases.length); } while (idx === dernierePierre && phrases.length > 1);
+    dernierePierre = idx;
+    bullePierre.textContent = phrases[idx];
+    bullePierre.classList.remove("on");
+    void bullePierre.offsetWidth;
+    bullePierre.classList.add("on");
+    clearTimeout(timerPierre);
+    timerPierre = setTimeout(() => bullePierre.classList.remove("on"), 3600);
+  };
+  pierreBtn?.addEventListener("click", faireParlerPierre);
 
   /* ===== Météo & particules optimisées (pause hors onglet) ===== */
   const GALERIE_SAISONS = {
@@ -236,11 +277,15 @@
     addEventListener("resize", redim, { passive: true });
 
     const entites = [
-      { type: "lapin", x: W * 0.22, vx: 0.35, dir: 1, hop: 0, pause: 0, col: "#f5f0e6", oreille: "#f4acb7" },
-      { type: "lapin", x: W * 0.72, vx: -0.32, dir: -1, hop: 1.8, pause: 25, col: "#c9b39c", oreille: "#e8b4b8" },
-      { type: "renard", x: W * 0.48, vx: 0.28, dir: 1, step: 0, pause: 40 },
-      { type: "oiseau", x: W * 0.15, y: 12, vx: 0.55, dir: 1, phase: 0, col: "#60a5fa" },
-      { type: "oiseau", x: W * 0.82, y: 18, vx: -0.48, dir: -1, phase: 2.1, col: "#fbbf24" }
+      { type: "lapin", x: W * 0.18, vx: 0.35, dir: 1, hop: 0, pause: 0, col: "#f5f0e6", oreille: "#f4acb7" },
+      { type: "lapin", x: W * 0.74, vx: -0.32, dir: -1, hop: 1.8, pause: 25, col: "#c9b39c", oreille: "#e8b4b8" },
+      { type: "renard", x: W * 0.46, vx: 0.28, dir: 1, step: 0, pause: 40 },
+      { type: "herisson", x: W * 0.32, vx: 0.18, dir: 1, step: 0, pause: 30 },
+      { type: "herisson", x: W * 0.84, vx: -0.16, dir: -1, step: 1, pause: 15 },
+      { type: "oiseau", x: W * 0.12, y: 11, vx: 0.55, dir: 1, phase: 0, col: "#60a5fa" },
+      { type: "oiseau", x: W * 0.82, y: 17, vx: -0.48, dir: -1, phase: 2.1, col: "#fbbf24" },
+      { type: "oiseau", x: W * 0.52, y: 8, vx: 0.42, dir: 1, phase: 4.0, col: "#f472b6" },
+      { type: "papillon", x: W * 0.62, y: 26, vx: 0.25, dir: 1, phase: 0.7, col: "#fde047" }
     ];
 
     const px = (c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w, h); };
@@ -271,6 +316,27 @@
       px("#3b1d0a", x + 4, y + 5 - (1 - patte), 1, 1);
     };
 
+    const dessinerHerisson = (a, baseY) => {
+      const x = a.x | 0, y = (baseY - 4) | 0, d = a.dir;
+      const patte = a.pause > 0 ? 0 : (Math.floor(a.step) % 2);
+      px("#5c4033", x, y, 4, 3); /* piquants */
+      px("#3e2723", x + 1, y - 1, 2, 1);
+      px("#d7b899", x + (d > 0 ? 4 : -1), y + 1, 2, 2); /* museau */
+      px("#1f2937", x + (d > 0 ? 5 : -1), y + 1, 1, 1); /* nez/œil */
+      px("#3e2723", x + 1, y + 3 - patte, 1, 1);
+      px("#3e2723", x + 3, y + 3 - (1 - patte), 1, 1);
+    };
+
+    const dessinerPapillon = (a) => {
+      if (saisonCourante === "hiver") return;
+      const x = a.x | 0, y = (a.y + Math.sin(a.phase) * 4) | 0;
+      const ouvert = Math.sin(a.phase * 3.5) > 0;
+      const col = saisonCourante === "automne" ? "#fb923c" : (saisonCourante === "printemps" ? "#f472b6" : a.col);
+      px("#3b1d0a", x + 1, y, 1, 2);
+      if (ouvert) { px(col, x, y, 1, 2); px(col, x + 2, y, 1, 2); }
+      else { px(col, x + 1, y - 1, 1, 1); }
+    };
+
     const dessinerOiseau = (a) => {
       const x = a.x | 0, y = (a.y + Math.sin(a.phase * 0.6) * 3) | 0;
       const aile = Math.sin(a.phase * 2.2) > 0 ? -1 : 1;
@@ -289,12 +355,13 @@
       const baseY = H - 1;
 
       for (const a of entites) {
-        if (a.type === "oiseau") {
+        if (a.type === "oiseau" || a.type === "papillon") {
           a.x += a.vx;
-          a.phase += 0.25;
-          if (a.x > W + 8) { a.x = -8; a.y = 8 + Math.random() * 18; }
-          if (a.x < -8) { a.x = W + 8; a.y = 8 + Math.random() * 18; }
-          dessinerOiseau(a);
+          a.phase += a.type === "papillon" ? 0.22 : 0.25;
+          if (a.x > W + 8) { a.x = -8; a.y = (a.type === "papillon" ? 20 : 8) + Math.random() * 18; }
+          if (a.x < -8) { a.x = W + 8; a.y = (a.type === "papillon" ? 20 : 8) + Math.random() * 18; }
+          if (a.type === "papillon") dessinerPapillon(a);
+          else dessinerOiseau(a);
           continue;
         }
         if (a.pause > 0) {
@@ -309,6 +376,7 @@
           if (Math.random() < 0.015) a.pause = 20 + Math.floor(Math.random() * 45);
         }
         if (a.type === "lapin") dessinerLapin(a, baseY);
+        else if (a.type === "herisson") dessinerHerisson(a, baseY);
         else dessinerRenard(a, baseY);
       }
     };
@@ -331,19 +399,9 @@
       galerieImg.src = GALERIE_SAISONS[valide].src;
       galerieImg.alt = GALERIE_SAISONS[valide].alt;
     }
-    if (pierreGif && pierreZone && GIF_SAISONS[valide]) {
-      const url = encodeURI(GIF_SAISONS[valide].src);
-      const img = new Image();
-      img.onload = () => {
-        pierreGif.src = url;
-        pierreGif.alt = GIF_SAISONS[valide].alt;
-        pierreZone.hidden = false;
-        pierreZone.classList.add("visible");
-      };
-      img.onerror = () => {
-        pierreZone.hidden = true;
-      };
-      img.src = url;
+    if (pierreGif && GIF_SAISONS[valide]) {
+      pierreGif.src = encodeURI(GIF_SAISONS[valide].src);
+      pierreGif.alt = GIF_SAISONS[valide].alt;
     }
     dessinerSol(valide); dessinerArbres(valide); dessinerCabane(valide); majParticules(valide);
   };

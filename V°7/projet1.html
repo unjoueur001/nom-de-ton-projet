@@ -96,19 +96,24 @@
     <div class="scene">
       <div class="arbres-gauche reveal">
         <canvas class="arbre arbre-petit" data-arbre="1" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas class="arbre arbre-moyen" data-arbre="4" width="16" height="24" aria-hidden="true"></canvas>
         <canvas id="arbre" class="arbre" data-arbre="0" width="16" height="24" aria-hidden="true"></canvas>
       </div>
 
       <div class="cabane-bloc reveal" id="cabane-zone">
         <div class="chat-wrap" id="chat-wrap"><canvas id="chat" class="chat-pixel" width="24" height="24" tabindex="0" role="button" aria-label="Caresser le chat orange"></canvas></div>
-        <button type="button" id="cabane-btn" class="cabane-btn" aria-label="Envoyer le chat se réchauffer dans sa cabane">
+        <button type="button" id="cabane-btn" class="cabane-btn" aria-label="Envoyer le chat à côté de sa maison">
           <canvas id="cabane" class="cabane" width="32" height="28" aria-hidden="true"></canvas>
         </button>
         <span class="cabane-etiquette">Maison du chat</span>
       </div>
 
-      <div class="pierre-bloc" id="pierre-zone" hidden>
-        <img id="pierre-gif" class="pierre-gif" alt="Pierre saisonnière animée" decoding="async">
+      <div class="pierre-bloc" id="pierre-zone">
+        <button type="button" id="pierre-btn" class="pierre-btn" aria-label="Parler à Pierre le caillou">
+          <img id="pierre-gif" class="pierre-gif" src="pierrehivert.gif" alt="Pierre animée d'hiver" width="96" height="96" decoding="async">
+        </button>
+        <div id="bulle-pierre" class="bulle-pierre" role="status" aria-live="polite"></div>
+        <span class="pierre-etiquette">Pierre</span>
       </div>
 
       <div class="panneau reveal">
@@ -126,6 +131,7 @@
 
       <div class="arbres-droite reveal">
         <canvas class="arbre arbre-moyen" data-arbre="2" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas class="arbre" data-arbre="5" width="16" height="24" aria-hidden="true"></canvas>
         <canvas class="arbre arbre-petit" data-arbre="3" width="16" height="24" aria-hidden="true"></canvas>
       </div>
 
