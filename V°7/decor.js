@@ -129,7 +129,7 @@
     if (calme) { ctx.clearRect(0, 0, neigeCv.width, neigeCv.height); return; }
     const redim = () => { neigeCv.width = innerWidth; neigeCv.height = innerHeight; };
     redim();
-    const count = saison === "hiver" ? 95 : 40;
+    const count = Math.round((saison === "hiver" ? 95 : 40) * (innerWidth <= 820 ? 0.4 : 1));
     flocons = Array.from({ length: count }, () => ({
       x: Math.random() * innerWidth, y: Math.random() * innerHeight,
       r: saison === "hiver" ? 1.4 + Math.random() * 2.8 : 2 + Math.random() * 2.5,
