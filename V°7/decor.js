@@ -169,7 +169,19 @@
     ete: { src: "2026-12-08_18.05.18.webp", alt: "Coucher de soleil doré dans les nuages" },
     automne: { src: "2026-12-08_18.38.12.webp", alt: "Lumière dorée filtrant à travers la forêt" }
   };
+  const GIF_SAISONS = {
+    hiver: { src: "pierrehivert.gif", alt: "Pierre animée d'hiver" },
+    printemps: { src: "pierreprintem.gif", alt: "Pierre animée de printemps" },
+    ete: { src: "pierreété.gif", alt: "Pierre animée d'été" },
+    automne: { src: "pierre. auoten.gif", alt: "Pierre animée d'automne" }
+  };
   const galerieImg = $("#galerie-apercu");
+  const pierreZone = $("#pierre-zone");
+  const pierreGif = $("#pierre-gif");
+  if (pierreGif && pierreZone) {
+    pierreGif.addEventListener("load", () => { pierreZone.hidden = false; });
+    pierreGif.addEventListener("error", () => { pierreZone.hidden = true; });
+  }
   const neigeCv = $("#neige");
   let flocons = [], neigeRaf = null, saisonCourante = "hiver";
 
@@ -322,6 +334,10 @@
     if (galerieImg && GALERIE_SAISONS[valide]) {
       galerieImg.src = GALERIE_SAISONS[valide].src;
       galerieImg.alt = GALERIE_SAISONS[valide].alt;
+    }
+    if (pierreGif && GIF_SAISONS[valide]) {
+      pierreGif.src = encodeURI(GIF_SAISONS[valide].src);
+      pierreGif.alt = GIF_SAISONS[valide].alt;
     }
     dessinerSol(valide); dessinerArbres(valide); dessinerCabane(valide); majParticules(valide);
   };
