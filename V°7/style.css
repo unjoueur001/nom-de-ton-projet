@@ -690,6 +690,7 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
   width: 132px;
   height: 132px;
   z-index: 2;
+  will-change: transform;
 }
 .chat-wrap.ronron .chat-pixel { animation: ronron 0.45s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes ronron {
@@ -753,7 +754,7 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
 }
 
 /* ===== Décor du bas : arbres, maison du chat, panneau, boîte aux lettres, animaux, sol ===== */
-.decor { margin-top: 56px; overflow-x: clip; }
+.decor { margin-top: 56px; overflow-x: clip; content-visibility: auto; contain-intrinsic-size: 520px; }
 .scene {
   position: relative;
   display: flex;

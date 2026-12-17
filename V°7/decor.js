@@ -27,33 +27,39 @@
     return c.toDataURL();
   };
 
-  /* ===== Sol saisonnier ===== */
+  /* ===== Sol saisonnier (mis en cache par saison pour éviter les recalculs) ===== */
+  const cacheSol = new Map();
   const dessinerSol = (saison) => {
-    graine = 7;
-    const estHiver = saison === "hiver";
-    const herbe = tuile(16, 8, (g) => {
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) {
-        if (y === 0 && alea() < 0.35) continue;
-        let c;
-        if (estHiver) {
-          c = y < 3 ? (alea() < 0.3 ? "#dceeff" : "#ffffff") : (y === 3 ? (alea() < 0.5 ? "#ffffff" : "#7a4b24") : (alea() < 0.3 ? "#6b3f1d" : "#7a4b24"));
-        } else if (saison === "automne") {
-          c = y < 3 ? (alea() < 0.35 ? "#b5651d" : "#d4882a") : (y === 3 ? (alea() < 0.5 ? "#d4882a" : "#7a4b24") : (alea() < 0.3 ? "#6b3f1d" : "#7a4b24"));
-        } else {
-          c = y < 3 ? (alea() < 0.35 ? "#3f9b3a" : "#58b947") : (y === 3 ? (alea() < 0.5 ? "#58b947" : "#7a4b24") : (alea() < 0.3 ? "#6b3f1d" : "#7a4b24"));
+    let urls = cacheSol.get(saison);
+    if (!urls) {
+      graine = 7;
+      const estHiver = saison === "hiver";
+      const herbe = tuile(16, 8, (g) => {
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) {
+          if (y === 0 && alea() < 0.35) continue;
+          let c;
+          if (estHiver) {
+            c = y < 3 ? (alea() < 0.3 ? "#dceeff" : "#ffffff") : (y === 3 ? (alea() < 0.5 ? "#ffffff" : "#7a4b24") : (alea() < 0.3 ? "#6b3f1d" : "#7a4b24"));
+          } else if (saison === "automne") {
+            c = y < 3 ? (alea() < 0.35 ? "#b5651d" : "#d4882a") : (y === 3 ? (alea() < 0.5 ? "#d4882a" : "#7a4b24") : (alea() < 0.3 ? "#6b3f1d" : "#7a4b24"));
+          } else {
+            c = y < 3 ? (alea() < 0.35 ? "#3f9b3a" : "#58b947") : (y === 3 ? (alea() < 0.5 ? "#58b947" : "#7a4b24") : (alea() < 0.3 ? "#6b3f1d" : "#7a4b24"));
+          }
+          g.fillStyle = c; g.fillRect(x, y, 1, 1);
         }
-        g.fillStyle = c; g.fillRect(x, y, 1, 1);
-      }
-    });
-    const terre = tuile(16, 16, (g) => {
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        const r = alea();
-        g.fillStyle = r < 0.18 ? "#6b3f1d" : r < 0.3 ? "#8d5a2e" : r > 0.985 ? "#a8a29a" : "#7a4b24";
-        g.fillRect(x, y, 1, 1);
-      }
-    });
-    sol.style.setProperty("--herbe", `url(${herbe})`);
-    sol.style.setProperty("--terre", `url(${terre})`);
+      });
+      const terre = tuile(16, 16, (g) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          const r = alea();
+          g.fillStyle = r < 0.18 ? "#6b3f1d" : r < 0.3 ? "#8d5a2e" : r > 0.985 ? "#a8a29a" : "#7a4b24";
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+      urls = { herbe, terre };
+      cacheSol.set(saison, urls);
+    }
+    sol.style.setProperty("--herbe", `url(${urls.herbe})`);
+    sol.style.setProperty("--terre", `url(${urls.terre})`);
   };
 
   /* ===== Plusieurs arbres pixel-art ===== */

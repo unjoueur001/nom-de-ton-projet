@@ -1,0 +1,22 @@
+{
+  "name": "Portfolio de Unjoueur001",
+  "short_name": "Unjoueur001",
+  "description": "Portfolio de Unjoueur001 : captures Minecraft avec shaders, publications et décor pixel art saisonnier.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d291b",
+  "theme_color": "#13422a",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
