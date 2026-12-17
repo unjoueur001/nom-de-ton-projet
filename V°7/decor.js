@@ -211,10 +211,10 @@
     automne: { src: "2026-12-08_18.38.12.webp", alt: "Lumière dorée filtrant à travers la forêt" }
   };
   const GIF_SAISONS = {
-    hiver: { src: "pierrehivert.gif", alt: "Pierre animée d'hiver" },
-    printemps: { src: "pierreprintemp.gif", alt: "Pierre animée de printemps" },
-    ete: { src: "pierreété.gif", alt: "Pierre animée d'été" },
-    automne: { src: "pierre auoten.gif", alt: "Pierre animée d'automne" }
+    hiver: { src: "pierre-hiver.gif", alt: "Pierre animée d'hiver" },
+    printemps: { src: "pierre-printemps.gif", alt: "Pierre animée de printemps" },
+    ete: { src: "pierre-ete.gif", alt: "Pierre animée d'été" },
+    automne: { src: "pierre-automne.gif", alt: "Pierre animée d'automne" }
   };
   const galerieImg = $("#galerie-apercu");
   const pierreZone = $("#pierre-zone");
