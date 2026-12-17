@@ -136,7 +136,7 @@
       const ctx = cv.getContext("2d");
       const redim = () => { cv.width = innerWidth; cv.height = innerHeight; };
       redim();
-      const count = s === "hiver" ? 95 : 40;
+      const count = Math.round((s === "hiver" ? 95 : 40) * (innerWidth <= 820 ? 0.4 : 1));
       const flocons = Array.from({ length: count }, () => ({
         x: Math.random() * innerWidth, y: Math.random() * innerHeight,
         r: s === "hiver" ? 1.4 + Math.random() * 2.8 : 2 + Math.random() * 2.5,
