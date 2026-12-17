@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://unjoueur001.github.io/nom-de-ton-projet/sitemap.xml

@@ -22,10 +22,15 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Galerie Minecraft avec shaders – Unjoueur001">
+  <meta name="twitter:description" content="6 captures Minecraft avec shaders : coucher de soleil, forêt, biome polaire, plaines et clair de lune sur l’océan.">
+  <meta property="og:image:alt" content="Aperçu de la galerie de captures Minecraft avec shaders de Unjoueur001">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ImageGallery", "name": "Galerie Minecraft avec shaders – Unjoueur001", "url": "https://unjoueur001.github.io/nom-de-ton-projet/projet1.html", "inLanguage": "fr", "description": "6 captures Minecraft avec shaders : coucher de soleil, forêt, biome polaire, plaines et clair de lune sur l’océan.", "author": {"@type": "Person", "name": "Unjoueur001"}}</script>
 </head>
 <body>
+  <a href="#contenu-principal" class="skip-link">Aller au contenu principal</a>
   <canvas id="neige" class="neige-canvas" aria-hidden="true"></canvas>
   <nav class="navbar" aria-label="Navigation principale">
     <div class="nav-inner">
@@ -38,7 +43,7 @@
     </div>
   </nav>
 
-  <div class="container etroit">
+  <main class="container etroit" id="contenu-principal">
     <a href="index.html" class="btn-retour">← Retour au portfolio</a>
 
     <header class="page-header">
@@ -90,46 +95,47 @@
         <figcaption>La lune à l'horizon sous un ciel nuageux</figcaption>
       </figure>
     </section>
-  </div>
+  </main>
 
-  <section class="decor" aria-label="Espace interactif du site">
+  <section class="decor" aria-label="Décor interactif du site en pixel art" aria-describedby="decor-description">
+    <p id="decor-description" class="sr-only">Décor interactif en pixel art en bas de page composé de six arbres saisonniers, de la grande maison du chat orange, d'un panneau affichant le compteur global de visites, d'une boîte aux lettres pour proposer des conseils sur GitHub, de Pierre le caillou fontaine animé qui réagit à la saison, et de petits animaux animés (lapins, renard, hérissons, oiseaux et papillon).</p>
     <div class="scene">
-      <div class="arbres-gauche reveal">
+      <div class="arbres-gauche reveal" aria-hidden="true">
         <canvas class="arbre arbre-petit" data-arbre="1" width="16" height="24" aria-hidden="true"></canvas>
         <canvas class="arbre arbre-moyen" data-arbre="4" width="16" height="24" aria-hidden="true"></canvas>
         <canvas id="arbre" class="arbre" data-arbre="0" width="16" height="24" aria-hidden="true"></canvas>
       </div>
 
       <div class="cabane-bloc reveal" id="cabane-zone">
-        <div class="chat-wrap" id="chat-wrap"><canvas id="chat" class="chat-pixel" width="24" height="24" tabindex="0" role="button" aria-label="Caresser le chat orange"></canvas></div>
-        <button type="button" id="cabane-btn" class="cabane-btn" aria-label="Envoyer le chat à côté de sa maison">
+        <div class="chat-wrap" id="chat-wrap"><canvas id="chat" class="chat-pixel" width="24" height="24" tabindex="0" role="button" aria-label="Caresser le chat orange en pixel art"></canvas></div>
+        <button type="button" id="cabane-btn" class="cabane-btn" aria-label="Maison du chat en bois : cliquer pour faire venir le chat orange à côté de sa maison">
           <canvas id="cabane" class="cabane" width="32" height="28" aria-hidden="true"></canvas>
         </button>
-        <span class="cabane-etiquette">Maison du chat</span>
+        <span class="cabane-etiquette" aria-hidden="true">Maison du chat</span>
       </div>
 
-      <div class="panneau reveal">
+      <div class="panneau reveal" role="region" aria-label="Compteur global de visites du site">
         <span class="panneau-titre">VISITES</span>
-        <div id="odometre" class="odometre" role="img" aria-label="Compteur de visites du site"></div>
+        <div id="odometre" class="odometre" role="status" aria-live="polite" aria-label="Chargement du nombre total de visites"></div>
         <span class="panneau-pied" id="panneau-pied">compteur global</span>
       </div>
 
       <div class="boite reveal" id="boite-zone">
-        <button type="button" id="boite" class="boite-btn" aria-haspopup="dialog" aria-label="Ouvrir la boîte à conseils">
+        <button type="button" id="boite" class="boite-btn" aria-haspopup="dialog" aria-label="Boîte à conseils : cliquer pour ouvrir la fenêtre et envoyer un avis sur GitHub">
           <canvas id="boite-cv" width="16" height="20" aria-hidden="true"></canvas>
         </button>
-        <span class="boite-etiquette">Boîte à conseils</span>
+        <span class="boite-etiquette" aria-hidden="true">Boîte à conseils</span>
       </div>
 
       <div class="pierre-bloc" id="pierre-zone">
-        <button type="button" id="pierre-btn" class="pierre-btn" aria-label="Parler à Pierre le caillou">
-          <img id="pierre-gif" class="pierre-gif" src="pierre-hiver.gif" alt="Pierre animée d'hiver" width="96" height="96" decoding="async">
+        <button type="button" id="pierre-btn" class="pierre-btn" aria-label="Parler à Pierre, le caillou fontaine animé qui change selon la saison">
+          <img id="pierre-gif" class="pierre-gif" src="pierre-hiver.gif" alt="Pierre le caillou fontaine en hiver avec son eau gelée" width="96" height="96" decoding="async">
         </button>
         <div id="bulle-pierre" class="bulle-pierre" role="status" aria-live="polite"></div>
-        <span class="pierre-etiquette">Pierre</span>
+        <span class="pierre-etiquette" aria-hidden="true">Pierre</span>
       </div>
 
-      <div class="arbres-droite reveal">
+      <div class="arbres-droite reveal" aria-hidden="true">
         <canvas class="arbre arbre-moyen" data-arbre="2" width="16" height="24" aria-hidden="true"></canvas>
         <canvas class="arbre" data-arbre="5" width="16" height="24" aria-hidden="true"></canvas>
         <canvas class="arbre arbre-petit" data-arbre="3" width="16" height="24" aria-hidden="true"></canvas>
@@ -150,12 +156,12 @@
           <li class="reveal"><span>Fichiers du site</span><strong><a href="https://github.com/unjoueur001/nom-de-ton-projet" target="_blank" rel="me noopener noreferrer" style="color:inherit">nom-de-ton-projet ↗</a></strong></li>
         </ul>
         <p class="version-site">Version actuelle : V°7</p>
-        <div class="saison-barre" role="group" aria-label="Choisir la période du thème">
+        <div class="saison-barre" role="group" aria-label="Choisir la période météo et saisonnière du site">
           <span class="saison-label">Période :</span>
-          <button type="button" class="saison-btn" data-saison="hiver">❄️ Hiver (Noël)</button>
-          <button type="button" class="saison-btn" data-saison="printemps">🌸 Printemps</button>
-          <button type="button" class="saison-btn" data-saison="ete">☀️ Été</button>
-          <button type="button" class="saison-btn" data-saison="automne">🍂 Automne</button>
+          <button type="button" class="saison-btn" data-saison="hiver" aria-pressed="false">❄️ Hiver (Noël)</button>
+          <button type="button" class="saison-btn" data-saison="printemps" aria-pressed="false">🌸 Printemps</button>
+          <button type="button" class="saison-btn" data-saison="ete" aria-pressed="false">☀️ Été</button>
+          <button type="button" class="saison-btn" data-saison="automne" aria-pressed="false">🍂 Automne</button>
         </div>
       </footer>
     </div>

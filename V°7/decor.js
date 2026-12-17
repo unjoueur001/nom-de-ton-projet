@@ -211,10 +211,10 @@
     automne: { src: "2026-12-08_18.38.12.webp", alt: "Lumière dorée filtrant à travers la forêt" }
   };
   const GIF_SAISONS = {
-    hiver: { src: "pierre-hiver.gif", alt: "Pierre animée d'hiver" },
-    printemps: { src: "pierre-printemps.gif", alt: "Pierre animée de printemps" },
-    ete: { src: "pierre-ete.gif", alt: "Pierre animée d'été" },
-    automne: { src: "pierre-automne.gif", alt: "Pierre animée d'automne" }
+    hiver: { src: "pierre-hiver.gif", alt: "Pierre le caillou fontaine en hiver, avec son eau gelée" },
+    printemps: { src: "pierre-printemps.gif", alt: "Pierre le caillou fontaine au printemps, avec de l'eau qui coule" },
+    ete: { src: "pierre-ete.gif", alt: "Pierre le caillou fontaine en été, au sec sous le soleil" },
+    automne: { src: "pierre-automne.gif", alt: "Pierre le caillou fontaine en automne, entouré de teintes automnales" }
   };
   const galerieImg = $("#galerie-apercu");
   const pierreZone = $("#pierre-zone");
@@ -394,7 +394,11 @@
     const valide = SAISONS.includes(s) ? s : "hiver";
     document.documentElement.dataset.saison = valide;
     try { localStorage.setItem("saison-theme", valide); } catch {}
-    saisonBtns.forEach((b) => b.classList.toggle("active", b.dataset.saison === valide));
+    saisonBtns.forEach((b) => {
+      const actif = b.dataset.saison === valide;
+      b.classList.toggle("active", actif);
+      b.setAttribute("aria-pressed", String(actif));
+    });
     if (galerieImg && GALERIE_SAISONS[valide]) {
       galerieImg.src = GALERIE_SAISONS[valide].src;
       galerieImg.alt = GALERIE_SAISONS[valide].alt;
@@ -423,6 +427,7 @@
 
     const afficherCompteur = (valeur) => {
       const n = Math.max(0, Math.min(Number(valeur) || 0, 999999));
+      odo.setAttribute("aria-label", `${n} visites enregistrées sur le site`);
       const chiffres = [...String(n).padStart(6, "0")];
       const rouler = () => rouleaux.forEach((r, k) => {
         r.style.transitionDelay = `${k * 90}ms`;
