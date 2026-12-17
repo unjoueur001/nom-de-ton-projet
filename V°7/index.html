@@ -121,19 +121,22 @@
 
   <section class="decor" aria-label="Espace interactif du site">
     <div class="scene">
-      <div class="arbre-bloc reveal"><canvas id="arbre" class="arbre" width="16" height="24" aria-hidden="true"></canvas></div>
+      <div class="arbres-gauche reveal">
+        <canvas class="arbre arbre-petit" data-arbre="1" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas id="arbre" class="arbre" data-arbre="0" width="16" height="24" aria-hidden="true"></canvas>
+      </div>
 
       <div class="cabane-bloc reveal" id="cabane-zone">
         <button type="button" id="cabane-btn" class="cabane-btn" aria-label="Envoyer le chat se réchauffer dans sa cabane">
-          <canvas id="cabane" class="cabane" width="24" height="22" aria-hidden="true"></canvas>
+          <canvas id="cabane" class="cabane" width="32" height="28" aria-hidden="true"></canvas>
         </button>
-        <span class="cabane-etiquette">Cabane du chat</span>
+        <span class="cabane-etiquette">Maison du chat</span>
       </div>
 
       <div class="panneau reveal">
-        <span class="panneau-titre">VISITES LOCALES</span>
-        <div id="odometre" class="odometre" role="img" aria-label="Compteur de visites sur cet appareil"></div>
-        <span class="panneau-pied">sur cet appareil uniquement</span>
+        <span class="panneau-titre">VISITES</span>
+        <div id="odometre" class="odometre" role="img" aria-label="Compteur de visites du site"></div>
+        <span class="panneau-pied" id="panneau-pied">compteur global</span>
       </div>
 
       <div class="boite reveal" id="boite-zone">
@@ -142,6 +145,13 @@
         </button>
         <span class="boite-etiquette">Boîte à conseils</span>
       </div>
+
+      <div class="arbres-droite reveal">
+        <canvas class="arbre arbre-moyen" data-arbre="2" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas class="arbre arbre-petit" data-arbre="3" width="16" height="24" aria-hidden="true"></canvas>
+      </div>
+
+      <canvas id="animaux" class="animaux-canvas" aria-hidden="true"></canvas>
     </div>
 
     <div class="sol" id="sol">

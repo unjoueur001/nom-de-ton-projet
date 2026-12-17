@@ -719,63 +719,83 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
 }
 .boite .chat-wrap { right: -34px; bottom: calc(100% - 14px); }
 
-/* ===== Décor du bas : arbre, panneau de visites, boîte aux lettres, sol ===== */
-.decor { margin-top: 56px; }
+/* ===== Décor du bas : arbres, maison du chat, panneau, boîte aux lettres, animaux, sol ===== */
+.decor { margin-top: 56px; overflow-x: clip; }
 .scene {
+  position: relative;
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
-  gap: 20px;
-  max-width: 1000px;
-  min-height: 170px;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 1120px;
+  min-height: 205px;
   margin: 0 auto;
   padding: 0 20px;
 }
+.arbres-gauche, .arbres-droite {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
 .arbre { display: block; width: 96px; height: 144px; image-rendering: pixelated; transform-origin: 50% 100%; animation: balance 6s ease-in-out infinite alternate; }
+.arbre-moyen { width: 80px; height: 120px; animation-duration: 5.2s; animation-delay: -1.5s; }
+.arbre-petit { width: 64px; height: 96px; animation-duration: 4.6s; animation-delay: -3s; }
 @keyframes balance { from { rotate: -1deg; } to { rotate: 1.2deg; } }
 
-.cabane-bloc { position: relative; }
+.cabane-bloc { position: relative; z-index: 2; }
 .cabane-btn { display: block; padding: 0; border: 0; background: none; cursor: pointer; transition: transform 0.2s; }
 .cabane-btn:hover { transform: translateY(-3px); }
-.cabane { display: block; width: 120px; height: 110px; image-rendering: pixelated; }
+.cabane { display: block; width: 176px; height: 154px; image-rendering: pixelated; }
 .cabane-etiquette { position: absolute; top: 100%; left: 50%; z-index: 2; translate: -50% 8px; white-space: nowrap; color: #fff; font-size: 0.78rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-.cabane-bloc .chat-wrap { right: -10px; bottom: calc(100% - 18px); }
+.cabane-bloc .chat-wrap { right: -10px; bottom: calc(100% - 22px); }
 
 .panneau {
   position: relative;
-  margin-bottom: 44px;
-  padding: 10px 16px 12px;
+  z-index: 2;
+  margin-bottom: 34px;
+  padding: 6px 10px 8px;
   text-align: center;
   color: #fff;
   background: #8a5a2e;
-  border: 4px solid #4a2d14;
+  border: 3px solid #4a2d14;
   border-radius: 4px;
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
 }
 .panneau::after {
   content: "";
   position: absolute;
   top: 100%; left: 50%;
-  width: 12px; height: 54px;
+  width: 9px; height: 40px;
   translate: -50% 0;
   background: #6b4423;
-  border: 3px solid #4a2d14;
+  border: 2px solid #4a2d14;
   border-top: 0;
 }
-.panneau-titre { display: block; margin-bottom: 6px; font: 700 0.8rem/1 ui-monospace, "Courier New", monospace; letter-spacing: 0.2em; }
-.panneau-pied { display: block; margin-top: 6px; font-size: 0.7rem; opacity: 0.85; }
-.odometre { display: inline-flex; gap: 2px; padding: 4px; background: #10261c; border: 2px solid #4a2d14; border-radius: 4px; }
-.chiffre { display: block; width: 0.75em; height: 1.2em; overflow: hidden; background: #173a28; color: #b6ff9a; text-align: center; font: 700 1.5rem/1.2 ui-monospace, "Courier New", monospace; }
+.panneau-titre { display: block; margin-bottom: 4px; font: 700 0.68rem/1 ui-monospace, "Courier New", monospace; letter-spacing: 0.16em; }
+.panneau-pied { display: block; margin-top: 4px; font-size: 0.64rem; opacity: 0.85; }
+.odometre { display: inline-flex; gap: 2px; padding: 3px; background: #10261c; border: 2px solid #4a2d14; border-radius: 3px; }
+.chiffre { display: block; width: 0.72em; height: 1.2em; overflow: hidden; background: #173a28; color: #b6ff9a; text-align: center; font: 700 1.1rem/1.2 ui-monospace, "Courier New", monospace; }
 .roule { display: flex; flex-direction: column; transform: translateY(calc(var(--d, 0) * -1.2em)); transition: transform 1.4s cubic-bezier(.2, .8, .2, 1); }
 .roule span { display: block; height: 1.2em; }
 
-.boite { position: relative; }
+.boite { position: relative; z-index: 2; }
 .boite-btn { display: block; padding: 0; border: 0; background: none; cursor: pointer; transition: translate 0.2s; }
 .boite-btn:hover { translate: 0 -3px; }
-.boite-btn canvas { display: block; width: 80px; height: 100px; image-rendering: pixelated; }
+.boite-btn canvas { display: block; width: 76px; height: 95px; image-rendering: pixelated; }
 .boite-btn.secoue { animation: secoue 0.5s steps(4); }
 @keyframes secoue { 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
 .boite-etiquette { position: absolute; top: 100%; left: 50%; z-index: 2; translate: -50% 8px; white-space: nowrap; color: #fff; font-size: 0.8rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+
+.animaux-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  image-rendering: pixelated;
+}
 
 .sol {
   padding-top: 32px;
@@ -826,11 +846,18 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
     linear-gradient(to bottom left, transparent 47%, #3b1d0a 47% 53%, transparent 53%) right / 50% 70% no-repeat;
 }
 
+@media (max-width: 720px) {
+  .arbres-droite .arbre-petit, .arbres-gauche .arbre-petit { display: none; }
+  .cabane { width: 136px; height: 119px; }
+  .scene { min-height: 170px; gap: 10px; }
+}
 @media (max-width: 480px) {
   .arbre { width: 64px; height: 96px; }
-  .boite-btn canvas { width: 64px; height: 80px; }
-  .panneau { padding: 8px 10px 10px; }
-  .chiffre { font-size: 1.2rem; }
+  .arbre-moyen { width: 54px; height: 81px; }
+  .cabane { width: 112px; height: 98px; }
+  .boite-btn canvas { width: 60px; height: 75px; }
+  .panneau { padding: 5px 8px 6px; margin-bottom: 26px; }
+  .chiffre { font-size: 0.95rem; }
 }
 
 .espace-bloc { margin-bottom: 42px; }

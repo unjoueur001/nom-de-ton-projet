@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = (tag, cls, txt) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -12,6 +13,10 @@
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const chat = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
 
+  /* URL de l'API FastAPI : local en dev, et URL Render/cloud en production */
+  const EST_LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:";
+  const API_BASE = window.VISITS_API_URL || (EST_LOCAL ? "http://127.0.0.1:8000" : "https://portfolio-visits-api.onrender.com");
+
   let graine = 7;
   const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
 
@@ -22,6 +27,7 @@
     return c.toDataURL();
   };
 
+  /* ===== Sol saisonnier ===== */
   const dessinerSol = (saison) => {
     graine = 7;
     const estHiver = saison === "hiver";
@@ -50,11 +56,11 @@
     sol.style.setProperty("--terre", `url(${terre})`);
   };
 
-  const arbre = $("#arbre");
-  const dessinerArbre = (saison) => {
-    if (!arbre) return;
-    graine = 19;
-    const g = arbre.getContext("2d");
+  /* ===== Plusieurs arbres pixel-art ===== */
+  const arbres = $$("canvas.arbre");
+  const dessinerUnArbre = (cv, saison, variante) => {
+    graine = 19 + variante * 37;
+    const g = cv.getContext("2d");
     g.clearRect(0, 0, 16, 24);
     const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
@@ -68,15 +74,22 @@
           R(bord && alea() < 0.55 ? "#e8f6ff" : (y % 4 === 0 && alea() < 0.35 ? "#1b5e3a" : "#247a4c"), x, y);
         }
       }
-      R("#ffd166", 7, 0, 2, 2); R("#fff3b0", 7, 0, 1, 1);
-      R("#ffd166", 6, 1, 1, 1); R("#ffd166", 9, 1, 1, 1);
-      [[6, 8, "#e63946"], [9, 10, "#ffd166"], [5, 13, "#4cc9f0"], [10, 14, "#e63946"], [7, 16, "#ffd166"]].forEach(([x, y, c]) => R(c, x, y));
+      if (variante === 0) {
+        R("#ffd166", 7, 0, 2, 2); R("#fff3b0", 7, 0, 1, 1);
+        R("#ffd166", 6, 1, 1, 1); R("#ffd166", 9, 1, 1, 1);
+        [[6, 8, "#e63946"], [9, 10, "#ffd166"], [5, 13, "#4cc9f0"], [10, 14, "#e63946"], [7, 16, "#ffd166"]].forEach(([x, y, c]) => R(c, x, y));
+      } else {
+        R("#ffffff", 7, 2, 2, 1);
+        if (variante === 2) [[7, 9, "#ffd166"], [9, 14, "#e63946"]].forEach(([x, y, c]) => R(c, x, y));
+      }
       return;
     }
 
     R("#6b4423", 6, 14, 4, 10); R("#8a5a2e", 6, 14, 1, 10); R("#4a2d14", 9, 14, 1, 10);
     R("#6b4423", 5, 23); R("#4a2d14", 10, 23);
-    const pal = saison === "automne" ? ["#f4a261", "#e76f51", "#d65a31", "#9e3b1b"] : ["#7fd45a", "#4fb043", "#3a8f37", "#2a6e2c"];
+    const pal = saison === "automne"
+      ? (variante % 2 ? ["#f9c74f", "#f8961e", "#f3722c", "#9e3b1b"] : ["#f4a261", "#e76f51", "#d65a31", "#9e3b1b"])
+      : (variante % 2 ? ["#8ce063", "#57ba47", "#3d9438", "#276629"] : ["#7fd45a", "#4fb043", "#3a8f37", "#2a6e2c"]);
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       const dx = (x - 7.5) / 8, dy = (y - 7.5) / 8;
       if (dx * dx + dy * dy > 1) continue;
@@ -84,35 +97,72 @@
       R(l < -0.35 ? pal[0] : l < 0.1 ? pal[1] : l < 0.45 ? pal[2] : pal[3], x, y);
     }
     if (saison === "printemps") [[4, 5], [10, 8], [6, 11], [9, 4]].forEach(([x, y]) => R("#ffb3c6", x, y));
-    else if (saison === "ete") [[4, 6], [10, 9], [7, 11]].forEach(([x, y]) => R("#e63946", x, y));
+    else if (saison === "ete" && variante % 2 === 0) [[4, 6], [10, 9], [7, 11]].forEach(([x, y]) => R("#e63946", x, y));
+  };
+  const dessinerArbres = (saison) => {
+    arbres.forEach((cv, idx) => dessinerUnArbre(cv, saison, Number(cv.dataset.arbre ?? idx)));
   };
 
+  /* ===== Grande maison du chat (32x28 pixels) ===== */
   const cabane = $("#cabane");
   const dessinerCabane = (saison) => {
     if (!cabane) return;
     const g = cabane.getContext("2d");
-    g.clearRect(0, 0, 24, 22);
+    g.clearRect(0, 0, 32, 28);
     const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const estHiver = saison === "hiver";
-    R("#7c3f2c", 16, 2, 3, 9); R("#5c2d1e", 18, 2, 1, 9);
-    if (estHiver) R("#ffffff", 16, 2, 3, 1);
-    for (let y = 0; y < 7; y++) {
-      const x0 = 11 - y, w = 2 + y * 2;
-      R(estHiver && y < 2 ? "#ffffff" : "#8b3a2b", Math.max(1, x0), 4 + y, Math.min(22, w), 1);
+
+    /* Cheminée + fumée */
+    R("#7c3f2c", 22, 2, 4, 10); R("#5c2d1e", 25, 2, 1, 10);
+    if (estHiver) {
+      R("#ffffff", 22, 2, 4, 1);
+      R("rgba(255,255,255,0.65)", 23, 0, 2, 1);
+      R("rgba(255,255,255,0.4)", 24, 1, 2, 1);
     }
-    if (estHiver) R("#e8f6ff", 2, 10, 20, 1);
-    R("#9c6644", 4, 11, 16, 11); R("#7f5539", 4, 11, 2, 11); R("#7f5539", 18, 11, 2, 11);
-    R("#3b1d0a", 10, 15, 4, 7); R("#582f0e", 11, 16, 2, 6);
-    R("#3b1d0a", 6, 14, 3, 3); R(estHiver ? "#ffd166" : "#a7f3d0", 7, 15, 1, 1);
+
+    /* Toit pointu plus grand */
+    for (let y = 0; y < 10; y++) {
+      const x0 = Math.max(1, 15 - y * 1.5 | 0);
+      const w = Math.min(30, 2 + y * 3);
+      R(estHiver && y < 3 ? "#ffffff" : (y % 2 ? "#7a3022" : "#963d2d"), x0, 4 + y, w, 1);
+    }
+    if (estHiver) R("#e8f6ff", 1, 13, 30, 1);
+
+    /* Façade en bois */
+    R("#a6704b", 4, 14, 24, 14);
+    R("#7f5539", 4, 14, 2, 14); R("#7f5539", 26, 14, 2, 14);
+    R("#8f5d3b", 6, 14, 20, 1);
+    for (let y = 17; y < 28; y += 3) R("#8f5d3b", 6, y, 20, 1);
+
+    /* Grande porte cintrée avec paillasson */
+    R("#3b1d0a", 13, 18, 6, 10);
+    R("#582f0e", 14, 19, 4, 9);
+    R("#ffd166", 17, 23, 1, 1);
+    R("#d9a066", 12, 27, 8, 1);
+
+    /* Deux fenêtres lumineuses + volets */
+    const lumiere = estHiver ? "#ffd166" : (saison === "automne" ? "#ffbe6b" : "#a7f3d0");
+    [[7, 17], [21, 17]].forEach(([fx, fy]) => {
+      R("#3b1d0a", fx, fy, 4, 4);
+      R(lumiere, fx + 1, fy + 1, 2, 2);
+      R("#fffdf5", fx + 1, fy + 1, 1, 1);
+      R("#5c2d1e", fx, fy + 4, 4, 1);
+    });
+
+    /* Petite lucarne dans le pignon */
+    R("#3b1d0a", 15, 9, 2, 2);
+    R(lumiere, 15, 9, 2, 2);
   };
+
   $("#cabane-btn")?.addEventListener("click", () => {
-    chat("chat:aller", { cible: $("#cabane-zone"), texte: "Bien au chaud dans ma cabane !", coeur: true });
+    chat("chat:aller", { cible: $("#cabane-zone"), texte: "Bien au chaud dans ma grande maison !", coeur: true });
   });
   $("#troll-btn")?.addEventListener("click", (e) => {
     e.stopPropagation();
     chat("chat:dire", { texte: "Je t'avais dit de ne pas cliquer !", coeur: false });
   });
 
+  /* ===== Météo & particules optimisées (pause hors onglet) ===== */
   const GALERIE_SAISONS = {
     hiver: { src: "hiver.jpg", alt: "Biome polaire enneigé avec ours polaires et soleil bas dans Minecraft" },
     printemps: { src: "2026-12-08_18.38.32.webp", alt: "Plaines verdoyantes baignées par les rayons du matin" },
@@ -121,38 +171,147 @@
   };
   const galerieImg = $("#galerie-apercu");
   const neigeCv = $("#neige");
-  let flocons = [], neigeRaf = null;
+  let flocons = [], neigeRaf = null, saisonCourante = "hiver";
+
   const majParticules = (saison) => {
+    saisonCourante = saison;
     if (!neigeCv) return;
     if (neigeRaf) { cancelAnimationFrame(neigeRaf); neigeRaf = null; }
     const ctx = neigeCv.getContext("2d");
     if (calme) { ctx.clearRect(0, 0, neigeCv.width, neigeCv.height); return; }
     const redim = () => { neigeCv.width = innerWidth; neigeCv.height = innerHeight; };
     redim();
-    const count = Math.round((saison === "hiver" ? 95 : 40) * (innerWidth <= 820 ? 0.4 : 1));
+    const count = Math.round((saison === "hiver" ? 75 : 34) * (innerWidth <= 820 ? 0.45 : 1));
     flocons = Array.from({ length: count }, () => ({
       x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-      r: saison === "hiver" ? 1.4 + Math.random() * 2.8 : 2 + Math.random() * 2.5,
-      vy: saison === "ete" ? -0.3 - Math.random() * 0.5 : 0.6 + Math.random() * 1.3,
-      vx: (Math.random() - 0.5) * 0.7, a: 0.45 + Math.random() * 0.5
+      r: saison === "hiver" ? 1.4 + Math.random() * 2.6 : 2 + Math.random() * 2.3,
+      vy: saison === "ete" ? -0.3 - Math.random() * 0.45 : 0.55 + Math.random() * 1.2,
+      vx: (Math.random() - 0.5) * 0.65, a: 0.45 + Math.random() * 0.5
     }));
     const couleur = (f) => saison === "hiver" ? `rgba(255,255,255,${f.a})` : saison === "printemps" ? `rgba(255,183,197,${f.a})` : saison === "ete" ? `rgba(253,224,71,${f.a * 0.85})` : `rgba(244,140,6,${f.a})`;
-    const boucle = () => {
+    let last = 0;
+    const boucle = (now) => {
+      neigeRaf = requestAnimationFrame(boucle);
+      if (document.hidden || now - last < 33) return; /* ~30 FPS pour économiser CPU/batterie */
+      last = now;
       if (neigeCv.width !== innerWidth || neigeCv.height !== innerHeight) redim();
       ctx.clearRect(0, 0, neigeCv.width, neigeCv.height);
       for (const f of flocons) {
-        f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.02) * 0.4;
+        f.y += f.vy * 1.6; f.x += (f.vx + Math.sin(f.y * 0.02) * 0.35) * 1.6;
         if (f.y > neigeCv.height + 6) { f.y = -6; f.x = Math.random() * neigeCv.width; }
         if (f.y < -6) { f.y = neigeCv.height + 6; f.x = Math.random() * neigeCv.width; }
         if (f.x > neigeCv.width + 6) f.x = -6;
         if (f.x < -6) f.x = neigeCv.width + 6;
         ctx.fillStyle = couleur(f); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
       }
-      neigeRaf = requestAnimationFrame(boucle);
     };
-    boucle();
+    neigeRaf = requestAnimationFrame(boucle);
   };
 
+  /* ===== Animaux pixel-art animés (lapins, renard, oiseaux/papillons) ===== */
+  const animauxCv = $("#animaux");
+  let animauxRaf = null, sceneVisible = true;
+  const initAnimaux = () => {
+    if (!animauxCv || calme) return;
+    const ctx = animauxCv.getContext("2d");
+    const ECHELLE = 3; /* 1 pixel virtuel = 3px CSS pour un rendu pixel-art net et léger */
+    let W = 300, H = 68;
+    const redim = () => {
+      const r = animauxCv.getBoundingClientRect();
+      W = Math.max(120, Math.floor(r.width / ECHELLE));
+      H = Math.max(54, Math.floor(r.height / ECHELLE));
+      if (animauxCv.width !== W || animauxCv.height !== H) {
+        animauxCv.width = W; animauxCv.height = H;
+      }
+    };
+    redim();
+    addEventListener("resize", redim, { passive: true });
+
+    const entites = [
+      { type: "lapin", x: W * 0.22, vx: 0.35, dir: 1, hop: 0, pause: 0, col: "#f5f0e6", oreille: "#f4acb7" },
+      { type: "lapin", x: W * 0.72, vx: -0.32, dir: -1, hop: 1.8, pause: 25, col: "#c9b39c", oreille: "#e8b4b8" },
+      { type: "renard", x: W * 0.48, vx: 0.28, dir: 1, step: 0, pause: 40 },
+      { type: "oiseau", x: W * 0.15, y: 12, vx: 0.55, dir: 1, phase: 0, col: "#60a5fa" },
+      { type: "oiseau", x: W * 0.82, y: 18, vx: -0.48, dir: -1, phase: 2.1, col: "#fbbf24" }
+    ];
+
+    const px = (c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(x | 0, y | 0, w, h); };
+
+    const dessinerLapin = (a, baseY) => {
+      const saut = a.pause > 0 ? 0 : Math.abs(Math.sin(a.hop)) * 4;
+      const x = a.x | 0, y = (baseY - 5 - saut) | 0, d = a.dir;
+      const ox = d > 0 ? 0 : -1;
+      px(a.col, x, y + 2, 4, 3); /* corps */
+      px(a.col, x + (d > 0 ? 3 : -1), y + 1, 2, 2); /* tête */
+      px(a.col, x + (d > 0 ? 3 : 0), y - 1, 1, 2); /* oreille */
+      px(a.oreille, x + (d > 0 ? 4 : -1), y - 1, 1, 2);
+      px("#ffffff", x + (d > 0 ? -1 : 4), y + 3, 1, 1); /* queue */
+      px("#1f2937", x + (d > 0 ? 4 : -1) + ox * 0, y + 1, 1, 1); /* œil */
+    };
+
+    const dessinerRenard = (a, baseY) => {
+      const x = a.x | 0, y = (baseY - 6) | 0, d = a.dir;
+      const patte = a.pause > 0 ? 0 : (Math.floor(a.step) % 2);
+      px("#e76f28", x, y + 2, 6, 3); /* corps */
+      px("#e76f28", x + (d > 0 ? 5 : -2), y + 1, 3, 2); /* tête */
+      px("#ffffff", x + (d > 0 ? 7 : -2), y + 2, 1, 1); /* museau */
+      px("#1f2937", x + (d > 0 ? 6 : -1), y + 1, 1, 1); /* œil */
+      px("#3b1d0a", x + (d > 0 ? 5 : 0), y, 1, 1); /* oreille */
+      px("#e76f28", x + (d > 0 ? -3 : 6), y + 2, 3, 2); /* queue */
+      px("#ffffff", x + (d > 0 ? -3 : 8), y + 2, 1, 1); /* bout queue */
+      px("#3b1d0a", x + 1, y + 5 - patte, 1, 1);
+      px("#3b1d0a", x + 4, y + 5 - (1 - patte), 1, 1);
+    };
+
+    const dessinerOiseau = (a) => {
+      const x = a.x | 0, y = (a.y + Math.sin(a.phase * 0.6) * 3) | 0;
+      const aile = Math.sin(a.phase * 2.2) > 0 ? -1 : 1;
+      const col = saisonCourante === "printemps" ? "#f472b6" : (saisonCourante === "hiver" ? "#bae6fd" : a.col);
+      px(col, x, y, 3, 2);
+      px("#ffffff", x + 1, y + aile, 1, 1);
+      px("#fb923c", x + (a.dir > 0 ? 3 : -1), y, 1, 1); /* bec */
+    };
+
+    let last = 0;
+    const animer = (now) => {
+      animauxRaf = requestAnimationFrame(animer);
+      if (!sceneVisible || document.hidden || now - last < 45) return; /* ~22 FPS : fluide en pixel-art et ultra léger */
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+      const baseY = H - 1;
+
+      for (const a of entites) {
+        if (a.type === "oiseau") {
+          a.x += a.vx;
+          a.phase += 0.25;
+          if (a.x > W + 8) { a.x = -8; a.y = 8 + Math.random() * 18; }
+          if (a.x < -8) { a.x = W + 8; a.y = 8 + Math.random() * 18; }
+          dessinerOiseau(a);
+          continue;
+        }
+        if (a.pause > 0) {
+          a.pause--;
+          if (a.pause === 0 && Math.random() < 0.45) { a.dir *= -1; a.vx = Math.abs(a.vx) * a.dir; }
+        } else {
+          a.x += a.vx;
+          if (a.type === "lapin") a.hop += 0.35;
+          else a.step += 0.25;
+          if (a.x < 8) { a.x = 8; a.dir = 1; a.vx = Math.abs(a.vx); }
+          if (a.x > W - 14) { a.x = W - 14; a.dir = -1; a.vx = -Math.abs(a.vx); }
+          if (Math.random() < 0.015) a.pause = 20 + Math.floor(Math.random() * 45);
+        }
+        if (a.type === "lapin") dessinerLapin(a, baseY);
+        else dessinerRenard(a, baseY);
+      }
+    };
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { sceneVisible = e.isIntersecting; }).observe(animauxCv);
+    }
+    animauxRaf = requestAnimationFrame(animer);
+  };
+
+  /* ===== Gestion des saisons ===== */
   const SAISONS = ["hiver", "printemps", "ete", "automne"];
   const saisonBtns = document.querySelectorAll(".saison-btn");
   const appliquerSaison = (s) => {
@@ -164,34 +323,67 @@
       galerieImg.src = GALERIE_SAISONS[valide].src;
       galerieImg.alt = GALERIE_SAISONS[valide].alt;
     }
-    dessinerSol(valide); dessinerArbre(valide); dessinerCabane(valide); majParticules(valide);
+    dessinerSol(valide); dessinerArbres(valide); dessinerCabane(valide); majParticules(valide);
   };
   saisonBtns.forEach((b) => b.addEventListener("click", () => appliquerSaison(b.dataset.saison)));
   let saisonInit = "hiver";
   try { saisonInit = localStorage.getItem("saison-theme") || "hiver"; } catch {}
   appliquerSaison(saisonInit);
+  initAnimaux();
 
+  /* ===== Panneau de visites connecté au backend FastAPI (avec secours local) ===== */
   const odo = $("#odometre");
+  const pied = $("#panneau-pied");
   if (odo) {
-    let total = 1;
-    try {
-      total = parseInt(localStorage.getItem("visites") || "0", 10) || 0;
-      if (!sessionStorage.getItem("visite-comptee")) {
-        total += 1; localStorage.setItem("visites", String(total)); sessionStorage.setItem("visite-comptee", "1");
-      }
-    } catch { total = 1; }
-    total = Math.max(0, Math.min(total, 999999));
-    const rouleaux = [...String(total).padStart(6, "0")].map((d) => {
+    const rouleaux = Array.from({ length: 6 }, () => {
       const c = el("span", "chiffre"), r = el("span", "roule");
-      r.dataset.d = d;
       for (let n = 0; n < 10; n++) r.append(el("span", null, String(n)));
       c.append(r); odo.append(c); return r;
     });
-    const rouler = () => rouleaux.forEach((r, k) => { r.style.transitionDelay = `${k * 120}ms`; r.style.setProperty("--d", r.dataset.d); });
-    if (calme || !("IntersectionObserver" in window)) rouler();
-    else new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(rouler, 300); } }).observe(odo);
+
+    const afficherCompteur = (valeur) => {
+      const n = Math.max(0, Math.min(Number(valeur) || 0, 999999));
+      const chiffres = [...String(n).padStart(6, "0")];
+      const rouler = () => rouleaux.forEach((r, k) => {
+        r.style.transitionDelay = `${k * 90}ms`;
+        r.style.setProperty("--d", chiffres[k]);
+      });
+      if (calme) rouler();
+      else requestAnimationFrame(() => setTimeout(rouler, 120));
+    };
+
+    const compterLocal = () => {
+      let total = 1;
+      try {
+        total = parseInt(localStorage.getItem("visites") || "0", 10) || 0;
+        if (!sessionStorage.getItem("visite-comptee")) {
+          total += 1; localStorage.setItem("visites", String(total)); sessionStorage.setItem("visite-comptee", "1");
+        }
+      } catch { total = 1; }
+      return total;
+    };
+
+    const dejaCompte = (() => { try { return Boolean(sessionStorage.getItem("visite-api-comptee")); } catch { return false; } })();
+    const methode = dejaCompte ? "GET" : "POST";
+
+    fetch(`${API_BASE}/api/visits`, { method: methode })
+      .then((res) => {
+        if (!res.ok) throw new Error("API error");
+        return res.json();
+      })
+      .then((data) => {
+        if (typeof data.total_visits !== "number") throw new Error("Bad payload");
+        try { sessionStorage.setItem("visite-api-comptee", "1"); } catch {}
+        if (pied) pied.textContent = "global · en direct";
+        afficherCompteur(data.total_visits);
+      })
+      .catch(() => {
+        if (pied) pied.textContent = "mode local";
+        afficherCompteur(compterLocal());
+      });
   }
 
+  /* ===== Boîte aux lettres ===== */
   const dlg = $("#courrier"), btn = $("#boite"), bcv = $("#boite-cv");
   if (!dlg || !btn || !bcv) return;
   const g = bcv.getContext("2d");
@@ -201,57 +393,6 @@
   R("#1d3f73", 10, 5, 1, 4); R("#e8e8e8", 9, 6); R("#1d3f73", 4, 6, 3, 1);
   R("#c9c9c9", 14, 1, 1, 6); R("#e63946", 12, 1, 2, 3);
 
-  const storageKey = "portfolio-lettres-v7";
-  const form = $("#lettre-form");
-  const nom = $("#lettre-nom");
-  const message = $("#lettre-message");
-  const site = $("#lettre-site");
-  const statut = $("#lettre-statut");
-  const liste = $("#lettre-liste");
-  const toutSupprimer = $("#lettre-tout-supprimer");
-
-  const lireLettres = () => {
-    try {
-      const valeur = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      return Array.isArray(valeur) ? valeur : [];
-    } catch {
-      return [];
-    }
-  };
-  const sauvegarder = (lettres) => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(lettres));
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  const afficherLettres = () => {
-    if (!liste) return;
-    liste.replaceChildren();
-    const lettres = lireLettres();
-    if (!lettres.length) {
-      liste.append(el("li", "l-vide", "Aucune lettre enregistrée."));
-      if (toutSupprimer) toutSupprimer.hidden = true;
-      return;
-    }
-    if (toutSupprimer) toutSupprimer.hidden = false;
-    lettres.forEach((lettre) => {
-      const item = el("li");
-      item.append(el("p", "l-texte", lettre.message));
-      item.append(el("span", "l-meta", `${lettre.nom || "Anonyme"} · ${lettre.date || ""}`));
-      const sup = el("button", "l-sup", "Supprimer");
-      sup.type = "button";
-      sup.addEventListener("click", () => {
-        const restantes = lireLettres().filter((entry) => entry.id !== lettre.id);
-        sauvegarder(restantes);
-        afficherLettres();
-      });
-      item.append(sup);
-      liste.append(item);
-    });
-  };
-
   btn.addEventListener("click", () => {
     chat("chat:aller", { cible: $("#boite-zone"), texte: "Un conseil à partager sur GitHub ?" });
     btn.classList.remove("secoue");
@@ -259,44 +400,7 @@
     btn.classList.add("secoue");
     setTimeout(() => dlg.showModal(), calme ? 0 : 450);
   });
-  form?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (site?.value) return;
-    const texte = message?.value.trim();
-    if (!texte) {
-      if (statut) {
-        statut.textContent = "Écris un message avant d'envoyer.";
-        statut.dataset.error = "true";
-      }
-      return;
-    }
-    const lettres = lireLettres();
-    lettres.unshift({
-      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      nom: nom?.value.trim() || "Anonyme",
-      message: texte,
-      date: new Date().toLocaleString("fr-FR")
-    });
-    if (!sauvegarder(lettres)) {
-      if (statut) {
-        statut.textContent = "Impossible d'enregistrer la lettre sur cet appareil.";
-        statut.dataset.error = "true";
-      }
-      return;
-    }
-    if (statut) {
-      statut.textContent = "Lettre enregistrée.";
-      statut.dataset.error = "false";
-    }
-    form.reset();
-    afficherLettres();
-  });
-  toutSupprimer?.addEventListener("click", () => {
-    sauvegarder([]);
-    afficherLettres();
-  });
-  $("#lettre-fermer").addEventListener("click", () => dlg.close());
+  $("#lettre-fermer")?.addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   dlg.addEventListener("close", () => btn.classList.remove("secoue"));
-  afficherLettres();
 })();
