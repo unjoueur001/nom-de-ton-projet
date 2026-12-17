@@ -743,7 +743,14 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
   rotate: 45deg;
   translate: 0 -7px;
 }
-.boite .chat-wrap { right: -34px; bottom: calc(100% - 14px); }
+.boite .chat-wrap {
+  right: auto;
+  left: -76px;
+  bottom: -4px;
+  width: 88px;
+  height: 88px;
+  z-index: 4;
+}
 
 /* ===== Décor du bas : arbres, maison du chat, panneau, boîte aux lettres, animaux, sol ===== */
 .decor { margin-top: 56px; overflow-x: clip; }
@@ -836,29 +843,29 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
 .panneau {
   position: relative;
   z-index: 2;
-  margin-bottom: 34px;
-  padding: 6px 10px 8px;
+  margin-bottom: 24px;
+  padding: 4px 7px 5px;
   text-align: center;
   color: #fff;
   background: #8a5a2e;
-  border: 3px solid #4a2d14;
+  border: 2px solid #4a2d14;
   border-radius: 4px;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25);
 }
 .panneau::after {
   content: "";
   position: absolute;
   top: 100%; left: 50%;
-  width: 9px; height: 40px;
+  width: 7px; height: 28px;
   translate: -50% 0;
   background: #6b4423;
   border: 2px solid #4a2d14;
   border-top: 0;
 }
-.panneau-titre { display: block; margin-bottom: 4px; font: 700 0.68rem/1 ui-monospace, "Courier New", monospace; letter-spacing: 0.16em; }
-.panneau-pied { display: block; margin-top: 4px; font-size: 0.64rem; opacity: 0.85; }
-.odometre { display: inline-flex; gap: 2px; padding: 3px; background: #10261c; border: 2px solid #4a2d14; border-radius: 3px; }
-.chiffre { display: block; width: 0.72em; height: 1.2em; overflow: hidden; background: #173a28; color: #b6ff9a; text-align: center; font: 700 1.1rem/1.2 ui-monospace, "Courier New", monospace; }
+.panneau-titre { display: block; margin-bottom: 3px; font: 700 0.58rem/1 ui-monospace, "Courier New", monospace; letter-spacing: 0.14em; }
+.panneau-pied { display: block; margin-top: 3px; font-size: 0.56rem; opacity: 0.85; }
+.odometre { display: inline-flex; gap: 1px; padding: 2px; background: #10261c; border: 2px solid #4a2d14; border-radius: 3px; }
+.chiffre { display: block; width: 0.68em; height: 1.2em; overflow: hidden; background: #173a28; color: #b6ff9a; text-align: center; font: 700 0.88rem/1.2 ui-monospace, "Courier New", monospace; }
 .roule { display: flex; flex-direction: column; transform: translateY(calc(var(--d, 0) * -1.2em)); transition: transform 1.4s cubic-bezier(.2, .8, .2, 1); }
 .roule span { display: block; height: 1.2em; }
 
@@ -933,6 +940,7 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
   .arbres-droite .arbre-petit, .arbres-gauche .arbre-petit { display: none; }
   .cabane { width: 136px; height: 119px; }
   .cabane-bloc .chat-wrap { left: -64px; width: 76px; height: 76px; }
+  .boite .chat-wrap { left: -58px; width: 70px; height: 70px; }
   .pierre-gif { width: 76px; height: 76px; }
   .scene { min-height: 170px; gap: 10px; }
 }
@@ -941,10 +949,11 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
   .arbre-moyen { width: 54px; height: 81px; }
   .cabane { width: 112px; height: 98px; }
   .cabane-bloc .chat-wrap { left: -52px; width: 64px; height: 64px; }
+  .boite .chat-wrap { left: -48px; width: 60px; height: 60px; }
   .pierre-gif { width: 64px; height: 64px; }
   .boite-btn canvas { width: 60px; height: 75px; }
-  .panneau { padding: 5px 8px 6px; margin-bottom: 26px; }
-  .chiffre { font-size: 0.95rem; }
+  .panneau { padding: 3px 6px 4px; margin-bottom: 18px; }
+  .chiffre { font-size: 0.76rem; }
 }
 
 .espace-bloc { margin-bottom: 42px; }

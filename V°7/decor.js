@@ -404,8 +404,9 @@
       galerieImg.alt = GALERIE_SAISONS[valide].alt;
     }
     if (pierreGif && GIF_SAISONS[valide]) {
-      pierreGif.src = encodeURI(GIF_SAISONS[valide].src);
+      pierreGif.src = GIF_SAISONS[valide].src;
       pierreGif.alt = GIF_SAISONS[valide].alt;
+      pierreGif.hidden = false;
     }
     dessinerSol(valide); dessinerArbres(valide); dessinerCabane(valide); majParticules(valide);
   };
