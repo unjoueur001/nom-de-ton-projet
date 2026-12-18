@@ -772,9 +772,21 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
   gap: 4px;
   flex-shrink: 0;
 }
-.arbre { display: block; width: 96px; height: 144px; image-rendering: pixelated; transform-origin: 50% 100%; animation: balance 6s ease-in-out infinite alternate; }
+.arbre { display: block; width: 96px; height: 144px; image-rendering: pixelated; transform-origin: 50% 100%; animation: balance 6s ease-in-out infinite alternate; cursor: pointer; position: relative; z-index: 4; }
 .arbre-moyen { width: 80px; height: 120px; animation-duration: 5.2s; animation-delay: -1.5s; }
 .arbre-petit { width: 64px; height: 96px; animation-duration: 4.6s; animation-delay: -3s; }
+.arbre-qr {
+  display: block;
+  width: 112px;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  position: relative;
+  z-index: 5;
+  animation: qr-pop 0.25s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes qr-pop { from { opacity: 0; transform: scale(0.75); } to { opacity: 1; transform: scale(1); } }
 @keyframes balance { from { rotate: -1deg; } to { rotate: 1.2deg; } }
 
 .cabane-bloc { position: relative; z-index: 2; }

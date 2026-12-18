@@ -105,8 +105,44 @@
     else if (saison === "ete" && variante % 2 === 0) [[4, 6], [10, 9], [7, 11]].forEach(([x, y]) => R("#e63946", x, y));
   };
   const dessinerArbres = (saison) => {
-    arbres.forEach((cv, idx) => dessinerUnArbre(cv, saison, Number(cv.dataset.arbre ?? idx)));
+    arbres.forEach((cv, idx) => {
+      if (cv.dataset.qrActive === "1") return;
+      dessinerUnArbre(cv, saison, Number(cv.dataset.arbre ?? idx));
+    });
   };
+
+  /* ===== Clic sur un arbre -> se transforme en QR code du portfolio (10 à 20 s) ===== */
+  const qrTimers = new WeakMap();
+  arbres.forEach((cv, idx) => {
+    cv.tabIndex = 0;
+    cv.setAttribute("role", "button");
+    cv.setAttribute("aria-label", "Cliquer sur l'arbre pour afficher le QR code du portfolio");
+    const transformerEnQr = () => {
+      if (cv.dataset.qrActive === "1") return;
+      cv.dataset.qrActive = "1";
+      const img = document.createElement("img");
+      img.src = "qr-portfolio.png";
+      img.alt = "QR code du portfolio de Unjoueur001";
+      img.className = "arbre-qr";
+      img.width = 112;
+      img.height = 132;
+      cv.replaceWith(img);
+
+      const dureeMs = 10000 + Math.floor(Math.random() * 10001); /* 10 à 20 secondes */
+      const restaurer = () => {
+        clearTimeout(qrTimers.get(cv));
+        if (img.isConnected) img.replaceWith(cv);
+        delete cv.dataset.qrActive;
+        dessinerUnArbre(cv, saisonCourante, Number(cv.dataset.arbre ?? idx));
+      };
+      img.addEventListener("click", restaurer);
+      qrTimers.set(cv, setTimeout(restaurer, dureeMs));
+    };
+    cv.addEventListener("click", transformerEnQr);
+    cv.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); transformerEnQr(); }
+    });
+  });
 
   /* ===== Grande maison du chat (32x28 pixels) ===== */
   const cabane = $("#cabane");
