@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Page 3 – Espace créatif modulable de Unjoueur001.">
+  <meta name="author" content="Unjoueur001">
+  <meta name="theme-color" content="#13422a">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:wght@600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap">
+  <title>Espace Créatif (Page 3) – Unjoueur001</title>
+  <link rel="stylesheet" href="style.css?v=27">
+  <script src="auth.js?v=20" defer></script>
+  <script src="script.js?v=17" defer></script>
+  <script src="chat.js?v=17" defer></script>
+  <script src="decor.js?v=22" defer></script>
+  <script src="notif-i18n.js?v=6" defer></script>
+  <script src="page-settings.js?v=1" defer></script>
+  <script src="projet3.js?v=1" defer></script>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body data-page="projet3">
+  <a href="#contenu-principal" class="skip-link">Aller au contenu principal</a>
+  <canvas id="neige" class="neige-canvas" aria-hidden="true"></canvas>
+
+  <nav class="navbar" aria-label="Navigation principale">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-brand">Portfolio<span>.</span></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Portfolio</a></li>
+        <li><a href="projet1.html">Galerie</a></li>
+        <li><a href="projet2.html">Publications</a></li>
+        <li><a href="projet3.html" class="active">Page 3</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container" id="contenu-principal">
+    <a href="index.html" class="btn-retour">← Retour au portfolio</a>
+
+    <header class="page-header">
+      <span class="section-tag">Page 3 · Atelier sans code</span>
+      <h1>Espace Créatif</h1>
+      <p>Une page libre construite directement sur le site par <strong>Unjoueur001</strong>.</p>
+    </header>
+
+    <!-- Barre créateur sans code (visible uniquement pour Unjoueur001) -->
+    <section id="p3-builder" class="p3-builder" aria-label="Constructeur de page sans code" hidden>
+      <div class="p3-toolbar">
+        <div class="p3-add-group">
+          <span class="studio-badge">✦ Mode Éditeur · Unjoueur001</span>
+          <button type="button" class="studio-pick-btn" data-add-block="text">+ 📝 Texte</button>
+          <button type="button" class="studio-pick-btn" data-add-block="card">+ 🧱 Carte</button>
+          <button type="button" class="studio-pick-btn" data-add-block="image">+ 🖼️ Image</button>
+          <button type="button" class="studio-pick-btn" data-add-block="button">+ 🔘 Bouton</button>
+          <button type="button" class="studio-pick-btn" data-add-block="divider">+ ➖ Séparateur</button>
+        </div>
+        <span id="p3-save-status" class="p3-save-status" role="status" aria-live="polite">Prêt</span>
+      </div>
+
+      <!-- Inspecteur du bloc sélectionné -->
+      <div id="p3-inspector" class="p3-inspector" hidden>
+        <div class="p3-insp-head">
+          <strong id="p3-insp-label">Modifier le bloc</strong>
+          <div class="p3-insp-actions">
+            <button type="button" id="p3-move-up" class="p3-mini-btn" title="Monter">⬆️</button>
+            <button type="button" id="p3-move-down" class="p3-mini-btn" title="Descendre">⬇️</button>
+            <button type="button" id="p3-dup" class="p3-mini-btn" title="Dupliquer">📋</button>
+            <button type="button" id="p3-del" class="p3-mini-btn p3-mini-del" title="Supprimer">🗑️</button>
+          </div>
+        </div>
+
+        <div class="p3-insp-grid">
+          <div class="auth-field" id="p3-field-title">
+            <label for="p3-in-title">Titre</label>
+            <input id="p3-in-title" type="text" maxlength="160" placeholder="Titre du bloc">
+          </div>
+
+          <div class="auth-field" id="p3-field-text">
+            <label for="p3-in-text">Texte / Contenu</label>
+            <textarea id="p3-in-text" rows="3" maxlength="3000" placeholder="Écris ce que tu veux..."></textarea>
+          </div>
+
+          <div class="auth-field" id="p3-field-url" hidden>
+            <label for="p3-in-url">Lien (URL)</label>
+            <input id="p3-in-url" type="url" maxlength="500" placeholder="https://...">
+          </div>
+
+          <div class="auth-field" id="p3-field-image" hidden>
+            <label for="p3-in-img-file">Image (depuis ton appareil)</label>
+            <input id="p3-in-img-file" type="file" accept="image/*">
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-width">Largeur du bloc</label>
+            <select id="p3-in-width">
+              <option value="sm">Petit (33 %)</option>
+              <option value="md">Moyen (50 %)</option>
+              <option value="lg">Large (75 %)</option>
+              <option value="full">Pleine largeur (100 %)</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-height">Hauteur : <span id="p3-height-val">Auto</span></label>
+            <input id="p3-in-height" type="range" min="0" max="420" step="20" value="0">
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-size">Taille du texte</label>
+            <select id="p3-in-size">
+              <option value="sm">Petit</option>
+              <option value="md">Normal</option>
+              <option value="lg">Grand</option>
+              <option value="xl">Géant</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-align">Alignement</label>
+            <select id="p3-in-align">
+              <option value="left">Gauche</option>
+              <option value="center">Centré</option>
+              <option value="right">Droite</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-style">Style du bloc</label>
+            <select id="p3-in-style">
+              <option value="classic">Classique</option>
+              <option value="pixel16">🕹️ Pixelisé 16-bit</option>
+              <option value="minecraft">⛏️ Bloc Minecraft</option>
+              <option value="neon">⚡ Néon / Cyber</option>
+              <option value="glass">🪟 Verre (Glass)</option>
+              <option value="parchment">📜 Parchemin</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-font">Police</label>
+            <select id="p3-in-font">
+              <option value="default">Classique</option>
+              <option value="pixel">🎮 Pixel 16-bit</option>
+              <option value="arcade">👾 Arcade</option>
+              <option value="mono">💻 Code</option>
+              <option value="serif">📜 Élégant</option>
+              <option value="hand">✍️ Manuscrit</option>
+              <option value="bold">📢 Impact</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="p3-in-anim">Animation</label>
+            <select id="p3-in-anim">
+              <option value="none">Aucune</option>
+              <option value="float">🎈 Flottement</option>
+              <option value="bounce">🏀 Rebond</option>
+              <option value="pulse">💓 Pulsation</option>
+              <option value="fade">✨ Apparition</option>
+              <option value="slide">➡️ Glissement</option>
+              <option value="glow">⚡ Lueur néon</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label>Couleurs (fond / texte)</label>
+            <div class="studio-color-row">
+              <input id="p3-in-bg" type="color" value="#ffffff" title="Couleur de fond">
+              <input id="p3-in-fg" type="color" value="#15241e" title="Couleur du texte">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zone où les blocs de la page 3 s'affichent -->
+    <section id="p3-canvas" class="p3-canvas" aria-label="Contenu de la page 3"></section>
+  </main>
+
+  <section class="decor" aria-label="Décor interactif du site en pixel art">
+    <div class="scene">
+      <div class="arbres-gauche reveal">
+        <canvas id="arbre-qr" class="arbre arbre-petit arbre-qr-trigger" data-arbre="1" width="16" height="24"></canvas>
+        <div class="caillou-qr-bloc">
+          <button type="button" id="caillou-qr-btn" class="caillou-qr-btn" aria-label="Parler au petit caillou à côté de l'arbre QR code">
+            <canvas id="caillou-qr-cv" class="caillou-qr-cv" width="12" height="10" aria-hidden="true"></canvas>
+          </button>
+          <div id="bulle-caillou-qr" class="bulle-pierre" role="status" aria-live="polite"></div>
+        </div>
+        <canvas class="arbre arbre-moyen" data-arbre="4" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas id="arbre" class="arbre" data-arbre="0" width="16" height="24" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="mare-bloc reveal" id="mare-zone">
+        <button type="button" id="mare-btn" class="mare-btn" aria-label="Rivière aux poissons et axolotls : cliquer pour faire sauter un poisson">
+          <canvas id="mare" class="mare-canvas" width="64" height="32" aria-hidden="true"></canvas>
+        </button>
+      </div>
+
+      <div class="cabane-bloc reveal" id="cabane-zone">
+        <div class="chat-wrap" id="chat-wrap"><canvas id="chat" class="chat-pixel" width="24" height="24" tabindex="0" role="button" aria-label="Caresser le chat orange en pixel art"></canvas></div>
+        <button type="button" id="cabane-btn" class="cabane-btn" aria-label="Maison du chat en bois">
+          <canvas id="cabane" class="cabane" width="32" height="28" aria-hidden="true"></canvas>
+        </button>
+        <span class="cabane-etiquette" aria-hidden="true">Maison du chat</span>
+      </div>
+
+      <div class="panneau reveal" role="region" aria-label="Compteur global de visites du site">
+        <span class="panneau-titre">VISITES</span>
+        <div id="odometre" class="odometre" role="status" aria-live="polite"></div>
+        <span class="panneau-pied" id="panneau-pied">compteur global</span>
+      </div>
+
+      <div class="boite reveal" id="boite-zone">
+        <button type="button" id="boite" class="boite-btn" aria-haspopup="dialog" aria-label="Boîte à conseils">
+          <canvas id="boite-cv" width="16" height="20" aria-hidden="true"></canvas>
+        </button>
+        <span class="boite-etiquette" aria-hidden="true">Boîte à conseils</span>
+      </div>
+
+      <div class="pierre-bloc" id="pierre-zone">
+        <button type="button" id="pierre-btn" class="pierre-btn" aria-label="Parler à Pierre">
+          <img id="pierre-gif" class="pierre-gif" src="pierre-hiver.gif" alt="Pierre le caillou fontaine" width="96" height="96" loading="lazy" decoding="async">
+        </button>
+        <div id="bulle-pierre" class="bulle-pierre" role="status" aria-live="polite"></div>
+        <span class="pierre-etiquette" aria-hidden="true">Pierre</span>
+      </div>
+
+      <div class="arbres-droite reveal" aria-hidden="true">
+        <canvas class="arbre arbre-moyen" data-arbre="2" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas class="arbre" data-arbre="5" width="16" height="24" aria-hidden="true"></canvas>
+        <canvas class="arbre arbre-petit" data-arbre="3" width="16" height="24" aria-hidden="true"></canvas>
+      </div>
+
+      <canvas id="animaux" class="animaux-canvas" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="sol" id="sol">
+      <footer class="credits" id="credits">
+        <h2 class="reveal">Crédits &amp; Mentions</h2>
+        <ul>
+          <li class="reveal"><span>Créateur du site</span><strong>Unjoueur001</strong></li>
+          <li class="reveal"><span>Mon GitHub</span><strong><a href="https://github.com/unjoueur001/" target="_blank" rel="me noopener noreferrer" style="color:inherit">unjoueur001 ↗</a></strong></li>
+        </ul>
+        <p class="version-site">Version actuelle : V°7</p>
+        <div class="saison-barre" role="group" aria-label="Choisir la période météo et saisonnière du site">
+          <span class="saison-label">Période :</span>
+          <button type="button" class="saison-btn" data-saison="hiver" aria-pressed="false">❄️ Hiver (Noël)</button>
+          <button type="button" class="saison-btn" data-saison="printemps" aria-pressed="false">🌸 Printemps</button>
+          <button type="button" class="saison-btn" data-saison="ete" aria-pressed="false">☀️ Été</button>
+          <button type="button" class="saison-btn" data-saison="automne" aria-pressed="false">🍂 Automne</button>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <dialog id="courrier" aria-labelledby="courrier-titre">
+    <h2 id="courrier-titre">Boîte à conseils</h2>
+    <div class="courrier-tabs" role="tablist" aria-label="Visibilité du message">
+      <button type="button" class="courrier-tab active" data-courrier-mode="private" role="tab" aria-selected="true">🔒 Privé (seul Unjoueur001 lit)</button>
+      <button type="button" class="courrier-tab" data-courrier-mode="public" role="tab" aria-selected="false">🌐 Public (GitHub)</button>
+    </div>
+    <div class="courrier-panel" data-courrier-panel="private">
+      <p class="courrier-aide">Envoie un message directement à <strong>Unjoueur001</strong> sans compte GitHub. <strong>Seul Unjoueur001 pourra le lire.</strong></p>
+      <form id="courrier-private-form" class="courrier-form">
+        <input id="courrier-sender" type="text" maxlength="60" placeholder="Ton pseudo (optionnel)">
+        <textarea id="courrier-message" rows="4" maxlength="2000" required placeholder="Écris ton conseil, ton avis ou signale un bug..."></textarea>
+        <p id="courrier-private-status" class="studio-status" role="status" aria-live="polite"></p>
+        <div class="courrier-actions">
+          <button type="submit" id="courrier-private-submit" class="btn btn-primary">Envoyer en privé →</button>
+          <button type="button" id="lettre-fermer" class="l-sup">Fermer</button>
+        </div>
+      </form>
+    </div>
+    <div class="courrier-panel" data-courrier-panel="public" hidden>
+      <p class="courrier-aide">Tu peux proposer une idée, signaler un bug ou laisser un avis en ouvrant une <strong>issue publique</strong> sur le dépôt GitHub du projet.</p>
+      <p class="courrier-aide"><strong>Important :</strong> ton message sera <strong>public</strong> et un <strong>compte GitHub</strong> est nécessaire.</p>
+      <div class="courrier-actions">
+        <a class="btn btn-primary" href="https://github.com/unjoueur001/nom-de-ton-projet/issues/new" target="_blank" rel="noopener noreferrer">Ouvrir une issue GitHub ↗</a>
+        <button type="button" class="l-sup courrier-close-alt">Fermer</button>
+      </div>
+    </div>
+    <section id="courrier-admin-inbox" class="courrier-inbox" hidden>
+      <h3>📥 Messages privés reçus (Unjoueur001)</h3>
+      <div id="courrier-inbox-list" class="courrier-inbox-list"></div>
+    </section>
+  </dialog>
+</body>
+</html>

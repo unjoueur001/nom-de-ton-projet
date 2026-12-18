@@ -331,6 +331,18 @@ def init_db() -> None:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS pages_config (
+                    page_key TEXT PRIMARY KEY,
+                    is_public INTEGER NOT NULL DEFAULT 1,
+                    title TEXT NOT NULL DEFAULT '',
+                    subtitle TEXT NOT NULL DEFAULT '',
+                    blocks_json TEXT NOT NULL DEFAULT '[]',
+                    updated_at BIGINT NOT NULL DEFAULT 0
+                )
+                """
+            )
         else:
             conn.execute(
                 """
@@ -469,6 +481,18 @@ def init_db() -> None:
                     shader TEXT NOT NULL DEFAULT '',
                     image_data TEXT NOT NULL,
                     created_at INTEGER NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS pages_config (
+                    page_key TEXT PRIMARY KEY,
+                    is_public INTEGER NOT NULL DEFAULT 1,
+                    title TEXT NOT NULL DEFAULT '',
+                    subtitle TEXT NOT NULL DEFAULT '',
+                    blocks_json TEXT NOT NULL DEFAULT '[]',
+                    updated_at INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )
@@ -792,6 +816,16 @@ class GalleryPhotoBody(BaseModel):
     title: str
     shader: Optional[str] = ""
     image_data: str
+
+
+ALLOWED_PAGE_KEYS = {"index", "projet1", "projet2", "projet3"}
+
+
+class PageConfigBody(BaseModel):
+    is_public: Optional[bool] = None
+    title: Optional[str] = None
+    subtitle: Optional[str] = None
+    blocks: Optional[list[dict[str, Any]]] = None
 
 
 def require_admin_user(user: dict = Depends(get_current_user)) -> dict:
@@ -1347,3 +1381,123 @@ def delete_gallery_photo(photo_id: int, _user: dict = Depends(require_admin_user
             raise HTTPException(status_code=404, detail="Photographie introuvable.")
         db_execute(conn, "DELETE FROM gallery_photos WHERE id = ?", (photo_id,))
     return {"ok": True}
+
+
+def _default_page_config(page_key: str) -> dict[str, Any]:
+    return {
+        "page_key": page_key,
+        "is_public": page_key != "projet3",
+        "title": "",
+        "subtitle": "",
+        "blocks": [],
+        "updated_at": 0,
+    }
+
+
+def _optional_admin(authorization: Optional[str]) -> bool:
+    if not authorization:
+        return False
+    parts = authorization.strip().split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return False
+    token = parts[1].strip()
+    if not token:
+        return False
+    with get_db() as conn:
+        row = db_fetchone(
+            conn,
+            "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?",
+            (token,),
+        )
+        if not row:
+            return False
+        return is_verified_admin(conn, row)
+
+
+@app.get("/api/pages/{page_key}")
+def get_page_config(page_key: str, authorization: Optional[str] = Header(default=None)) -> dict[str, Any]:
+    if page_key not in ALLOWED_PAGE_KEYS:
+        raise HTTPException(status_code=404, detail="Page inconnue.")
+    admin = _optional_admin(authorization)
+    with get_db() as conn:
+        row = db_fetchone(conn, "SELECT * FROM pages_config WHERE page_key = ?", (page_key,))
+    if not row:
+        cfg = _default_page_config(page_key)
+    else:
+        try:
+            blocks = json.loads(row.get("blocks_json") or "[]")
+            if not isinstance(blocks, list):
+                blocks = []
+        except Exception:
+            blocks = []
+        cfg = {
+            "page_key": page_key,
+            "is_public": bool(row.get("is_public", 1)),
+            "title": row.get("title") or "",
+            "subtitle": row.get("subtitle") or "",
+            "blocks": blocks,
+            "updated_at": int(row.get("updated_at") or 0),
+        }
+    if not cfg["is_public"] and not admin:
+        return {
+            "page_key": page_key,
+            "is_public": False,
+            "locked": True,
+            "title": "",
+            "subtitle": "",
+            "blocks": [],
+            "updated_at": cfg["updated_at"],
+        }
+    cfg["locked"] = False
+    return cfg
+
+
+@app.put("/api/pages/{page_key}")
+def update_page_config(page_key: str, body: PageConfigBody, _user: dict = Depends(require_admin_user)) -> dict[str, Any]:
+    if page_key not in ALLOWED_PAGE_KEYS:
+        raise HTTPException(status_code=404, detail="Page inconnue.")
+    now = int(time.time())
+    with get_db() as conn:
+        row = db_fetchone(conn, "SELECT * FROM pages_config WHERE page_key = ?", (page_key,))
+        base = _default_page_config(page_key)
+        if row:
+            base["is_public"] = bool(row.get("is_public", 1))
+            base["title"] = row.get("title") or ""
+            base["subtitle"] = row.get("subtitle") or ""
+            try:
+                parsed = json.loads(row.get("blocks_json") or "[]")
+                if isinstance(parsed, list):
+                    base["blocks"] = parsed
+            except Exception:
+                pass
+
+        is_public = base["is_public"] if body.is_public is None else bool(body.is_public)
+        title = base["title"] if body.title is None else body.title.strip()[:160]
+        subtitle = base["subtitle"] if body.subtitle is None else body.subtitle.strip()[:400]
+        blocks = base["blocks"] if body.blocks is None else body.blocks[:80]
+        blocks_json = json.dumps(blocks, ensure_ascii=False)
+        if len(blocks_json) > 6_000_000:
+            raise HTTPException(status_code=400, detail="La page dépasse la taille maximale autorisée (6 Mo).")
+
+        if row:
+            db_execute(
+                conn,
+                "UPDATE pages_config SET is_public = ?, title = ?, subtitle = ?, blocks_json = ?, updated_at = ? WHERE page_key = ?",
+                (1 if is_public else 0, title, subtitle, blocks_json, now, page_key),
+            )
+        else:
+            db_execute(
+                conn,
+                "INSERT INTO pages_config (page_key, is_public, title, subtitle, blocks_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (page_key, 1 if is_public else 0, title, subtitle, blocks_json, now),
+            )
+
+    return {
+        "page_key": page_key,
+        "is_public": is_public,
+        "locked": False,
+        "title": title,
+        "subtitle": subtitle,
+        "blocks": blocks,
+        "updated_at": now,
+    }
