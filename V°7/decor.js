@@ -13,9 +13,8 @@
   const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const chat = (type, detail) => document.dispatchEvent(new CustomEvent(type, { detail }));
 
-  /* URL de l'API FastAPI : local en dev, et URL Render/cloud en production */
-  const EST_LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:";
-  const API_BASE = window.VISITS_API_URL || (EST_LOCAL ? "http://127.0.0.1:8000" : "https://portfolio-visits-api.onrender.com");
+  /* URL de l'API FastAPI (base PostgreSQL partagée Render pour tous les appareils) */
+  const API_BASE = window.VISITS_API_URL || "https://portfolio-visits-api.onrender.com";
 
   let graine = 7;
   const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
@@ -455,24 +454,31 @@
       return total;
     };
 
-    const dejaCompte = (() => { try { return Boolean(sessionStorage.getItem("visite-api-comptee")); } catch { return false; } })();
-    const methode = dejaCompte ? "GET" : "POST";
+    const chargerVisites = (essai = 0) => {
+      const dejaCompte = (() => { try { return Boolean(sessionStorage.getItem("visite-api-comptee")); } catch { return false; } })();
+      const methode = dejaCompte ? "GET" : "POST";
 
-    fetch(`${API_BASE}/api/visits`, { method: methode })
-      .then((res) => {
-        if (!res.ok) throw new Error("API error");
-        return res.json();
-      })
-      .then((data) => {
-        if (typeof data.total_visits !== "number") throw new Error("Bad payload");
-        try { sessionStorage.setItem("visite-api-comptee", "1"); } catch {}
-        if (pied) pied.textContent = "global · en direct";
-        afficherCompteur(data.total_visits);
-      })
-      .catch(() => {
-        if (pied) pied.textContent = "mode local";
-        afficherCompteur(compterLocal());
-      });
+      fetch(`${API_BASE}/api/visits`, { method: methode })
+        .then((res) => {
+          if (!res.ok) throw new Error("API error");
+          return res.json();
+        })
+        .then((data) => {
+          if (typeof data.total_visits !== "number") throw new Error("Bad payload");
+          try { sessionStorage.setItem("visite-api-comptee", "1"); } catch {}
+          if (pied) pied.textContent = "global · en direct";
+          afficherCompteur(data.total_visits);
+        })
+        .catch(() => {
+          if (essai < 1) {
+            setTimeout(() => chargerVisites(essai + 1), 2500);
+            return;
+          }
+          if (pied) pied.textContent = "mode local";
+          afficherCompteur(compterLocal());
+        });
+    };
+    chargerVisites();
   }
 
   /* ===== Boîte aux lettres ===== */

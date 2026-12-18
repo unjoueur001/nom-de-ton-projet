@@ -1,7 +1,6 @@
 (() => {
   "use strict";
-  const EST_LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost" || location.protocol === "file:";
-  const API_BASE = window.VISITS_API_URL || (EST_LOCAL ? "http://127.0.0.1:8000" : "https://portfolio-visits-api.onrender.com");
+  const API_BASE = window.VISITS_API_URL || "https://portfolio-visits-api.onrender.com";
   const TOKEN_KEY = "portfolio-auth-token";
   const VISIT_MARK = "portfolio-user-visit-counted";
   const AFK_DELAY_MS = 120_000; /* 2 min d'inactivité -> passe automatiquement en AFK (orange) */
