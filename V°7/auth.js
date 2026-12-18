@@ -2,6 +2,7 @@
   "use strict";
   const API_BASE = window.VISITS_API_URL || "https://portfolio-visits-api.onrender.com";
   const TOKEN_KEY = "portfolio-auth-token";
+  const USER_KEY = "portfolio-auth-user";
   const VISIT_MARK = "portfolio-user-visit-counted";
   const AFK_DELAY_MS = 120_000; /* 2 min d'inactivité -> passe automatiquement en AFK (orange) */
 
@@ -61,11 +62,15 @@
   let preferredStatus = "online";
   let afkTimer = null;
 
-  /* Masque immédiatement le site sur fond blanc tant que la connexion n'est pas validée */
-  document.documentElement.classList.add("auth-locked");
-
   const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
   const setToken = (t) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch {} };
+  const getCachedUser = () => { try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { return null; } };
+  const setCachedUser = (u) => { try { if (u) localStorage.setItem(USER_KEY, JSON.stringify(u)); else localStorage.removeItem(USER_KEY); } catch {} };
+
+  /* Ne bloque la page sur fond blanc que si aucun compte n'est déjà connecté dans localStorage */
+  if (!getToken() || !getCachedUser()) {
+    document.documentElement.classList.add("auth-locked");
+  }
 
   const resizeImageToDataUrl = (file, maxSize = 200) => new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith("image/")) {
@@ -98,7 +103,11 @@
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || `Erreur ${res.status}`);
+    if (!res.ok) {
+      const err = new Error(data.detail || `Erreur ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
     return data;
   };
 
@@ -399,6 +408,7 @@
 
   const unlockSite = (user) => {
     currentUser = user;
+    setCachedUser(user);
     preferredStatus = user.status || "online";
     effectiveStatus = preferredStatus;
     document.documentElement.classList.remove("auth-locked");
@@ -410,6 +420,7 @@
 
   const lockSite = () => {
     currentUser = null;
+    setCachedUser(null);
     clearTimeout(afkTimer);
     preferredStatus = "offline";
     applyStatusDots("offline");
@@ -628,6 +639,7 @@
       try {
         const data = await apiFetch("/api/auth/profile", { method: "PATCH", body: JSON.stringify(body) });
         currentUser = data.user;
+        setCachedUser(currentUser);
         profileAvatarValue = null;
         renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser.avatar, currentUser.username);
         profileDlg.querySelector("#profil-name-big").textContent = currentUser.username;
@@ -650,11 +662,16 @@
       lockSite();
     });
 
-    /* Vérification de session au chargement */
+    /* Vérification de session au chargement (instantanée via localStorage, puis synchro serveur) */
     const token = getToken();
+    const cached = getCachedUser();
     if (!token) {
       lockSite();
       return;
+    }
+
+    if (cached) {
+      unlockSite(cached);
     }
 
     const alreadyCounted = (() => { try { return Boolean(sessionStorage.getItem(VISIT_MARK)); } catch { return false; } })();
@@ -666,9 +683,14 @@
         try { sessionStorage.setItem(VISIT_MARK, "1"); } catch {}
         unlockSite(data.user);
       })
-      .catch(() => {
-        setToken("");
-        lockSite();
+      .catch((err) => {
+        /* Ne déconnecte que si la session est vraiment refusée (401), pas si le serveur se réveille */
+        if (err && err.status === 401) {
+          setToken("");
+          lockSite();
+        } else if (!cached) {
+          lockSite();
+        }
       });
   };
 
