@@ -152,8 +152,33 @@
     /* Boîte à conseils Privé / Public */
     ["🔒 Privé (seul Unjoueur001 lit)", "🔒 Private (only Unjoueur001 reads)", "🔒 Privado (solo Unjoueur001 lee)", "🔒 Privat (nur Unjoueur001 liest)", "🔒 Privato (legge solo Unjoueur001)", "🔒 Privado (só Unjoueur001 lê)", "🔒 非公開（Unjoueur001 のみ閲覧）", "🔒 私密（仅 Unjoueur001 可见）"],
     ["🌐 Public (GitHub)", "🌐 Public (GitHub)", "🌐 Público (GitHub)", "🌐 Öffentlich (GitHub)", "🌐 Pubblico (GitHub)", "🌐 Público (GitHub)", "🌐 公開（GitHub）", "🌐 公开（GitHub）"],
+    ["Envoie un message directement à Unjoueur001 sans compte GitHub. Seul Unjoueur001 pourra le lire.", "Send a message directly to Unjoueur001 without a GitHub account. Only Unjoueur001 can read it.", "Envía un mensaje directamente a Unjoueur001 sin cuenta de GitHub. Solo Unjoueur001 podrá leerlo.", "Sende eine Nachricht direkt an Unjoueur001 ohne GitHub-Konto. Nur Unjoueur001 kann sie lesen.", "Invia un messaggio direttamente a Unjoueur001 senza account GitHub. Solo Unjoueur001 potrà leggerlo.", "Envie uma mensagem diretamente para Unjoueur001 sem conta no GitHub. Só Unjoueur001 poderá ler.", "GitHubアカウントなしで Unjoueur001 に直接メッセージを送れます。閲覧できるのは Unjoueur001 のみです。", "无需 GitHub 账号即可直接向 Unjoueur001 发送消息。仅 Unjoueur001 本人可见。"],
+    ["Tu peux proposer une idée, signaler un bug ou laisser un avis en ouvrant une issue publique sur le dépôt GitHub du projet.", "You can suggest an idea, report a bug, or leave feedback by opening a public issue on the project's GitHub repository.", "Puedes proponer una idea, reportar un error o dejar tu opinión abriendo un issue público en el repositorio de GitHub.", "Du kannst eine Idee vorschlagen, einen Fehler melden oder Feedback geben, indem du ein öffentliches GitHub-Issue öffnest.", "Puoi proporre un'idea, segnalare un bug o lasciare un commento aprendo una issue pubblica su GitHub.", "Você pode sugerir uma ideia, relatar um bug ou deixar um comentário abrindo uma issue pública no GitHub.", "プロジェクトのGitHubリポジトリで公開Issueを作成して、アイデアやバグ報告、感想を送れます。", "你可以在项目的 GitHub 仓库中提交公开 Issue，提出建议、反馈问题或留下评价。"],
+    ["Important : ton message sera public et un compte GitHub est nécessaire.", "Important: your message will be public and a GitHub account is required.", "Importante: tu mensaje será público y se necesita una cuenta de GitHub.", "Wichtig: Deine Nachricht ist öffentlich und ein GitHub-Konto ist erforderlich.", "Importante: il tuo messaggio sarà pubblico ed è necessario un account GitHub.", "Importante: sua mensagem será pública e é necessária uma conta no GitHub.", "注意：メッセージは公開され、GitHubアカウントが必要です。", "注意：你的消息将公开发布，且需要 GitHub 账号。"],
+    ["Ton pseudo (optionnel)", "Your nickname (optional)", "Tu apodo (opcional)", "Dein Spitzname (optional)", "Il tuo nickname (opzionale)", "Seu apelido (opcional)", "ニックネーム（任意）", "你的昵称（可选）"],
+    ["Écris ton conseil, ton avis ou signale un bug...", "Write your tip, feedback, or report a bug...", "Escribe tu consejo, opinión o reporta un error...", "Schreib deinen Tipp, dein Feedback oder melde einen Bug...", "Scrivi il tuo consiglio, parere o segnala un bug...", "Escreva sua dica, opinião ou relate um bug...", "アドバイスや感想、バグ報告を書いてください…", "写下你的建议、意见或反馈 bug…"],
     ["Envoyer en privé →", "Send privately →", "Enviar en privado →", "Privat senden →", "Invia in privato →", "Enviar em privado →", "非公開で送信 →", "私密发送 →"],
     ["Ouvrir une issue GitHub ↗", "Open a GitHub issue ↗", "Abrir un issue en GitHub ↗", "GitHub-Issue öffnen ↗", "Apri una issue GitHub ↗", "Abrir issue no GitHub ↗", "GitHub Issue を開く ↗", "打开 GitHub Issue ↗"],
+
+    /* Bulles du chat, du petit caillou QR et de Pierre */
+    ["Bienvenue sur le portfolio !", "Welcome to the portfolio!", "¡Bienvenido al portafolio!", "Willkommen im Portfolio!", "Benvenuto nel portfolio!", "Bem-vindo ao portfólio!", "ポートフォリオへようこそ！", "欢迎来到作品集！"],
+    ["Ravi de vous accompagner.", "Happy to guide you around.", "Encantado de acompañarte.", "Schön, dich zu begleiten.", "Felice di accompagnarti.", "Feliz em acompanhar você.", "ご案内できて嬉しいです。", "很高兴陪伴你浏览。"],
+    ["Belle sélection de projets.", "Nice selection of projects.", "Buena selección de proyectos.", "Schöne Projektauswahl.", "Bella selezione di progetti.", "Bela seleção de projetos.", "素敵なプロジェクト特集ですね。", "很棒的项目精选。"],
+    ["N'hésitez pas à explorer !", "Feel free to explore!", "¡No dudes en explorar!", "Schau dich gerne um!", "Sentiti libero di esplorare!", "Fique à vontade para explorar!", "自由に探索してみてね！", "欢迎随意探索！"],
+    ["Merci pour votre visite.", "Thanks for visiting!", "Gracias por tu visita.", "Danke für deinen Besuch.", "Grazie per la visita.", "Obrigado pela visita.", "ご訪問ありがとうございます。", "感谢你的来访。"],
+    ["C'est pas un arbre, c'est un QR code sauvage !", "That's not a tree, it's a wild QR code!", "¡No es un árbol, es un código QR salvaje!", "Das ist kein Baum, sondern ein wilder QR-Code!", "Non è un albero, è un codice QR selvatico!", "Não é uma árvore, é um QR code selvagem!", "木じゃないよ、野生のQRコードだ！", "那不是树，是野生的二维码！"],
+    ["Brrr... j'ai trop froid, mon eau a gelé !", "Brrr... I'm freezing, my water froze!", "¡Brrr... tengo mucho frío, mi agua se congeló!", "Brrr... mir ist so kalt, mein Wasser ist gefroren!", "Brrr... ho troppo freddo, la mia acqua si è congelata!", "Brrr... estou com muito frio, minha água congelou!", "ブルブル…寒すぎて水が凍っちゃった！", "好冷呀……我的水都结冰了！"],
+    ["Gla-gla ! Un peu de soleil ne ferait pas de mal...", "Brrr! A little sunshine wouldn't hurt...", "¡Qué frío! Un poco de sol no vendría mal...", "Bibber! Ein bisschen Sonne wäre nicht schlecht...", "Brrr! Un po' di sole non farebbe male...", "Brrr! Um pouco de sol não faria mal...", "ガタガタ！少し日差しが欲しいな…", "冻僵了！来点阳光就好了……"],
+    ["Mes cailloux claquent des dents tellement il fait froid !", "My pebbles are chattering it's so cold!", "¡Mis piedritas tiritan del frío que hace!", "Meine Steine klappern vor Kälte!", "I miei sassolini battono i denti dal freddo!", "Minhas pedrinhas estão batendo de tanto frio!", "寒すぎて小石がガチガチ震えてるよ！", "冷得我的小石头都在打颤了！"],
+    ["Ouf, j'ai trop chaud ! Toute mon eau s'est évaporée...", "Phew, it's so hot! All my water evaporated...", "¡Uf, qué calor! Toda mi agua se evaporó...", "Uff, mir ist so heiß! Mein ganzes Wasser ist verdunstet...", "Uff, fa troppo caldo! Tutta la mia acqua è evaporata...", "Ufa, que calor! Toda a minha água evaporou...", "ふう、暑すぎる！水が全部蒸発しちゃった…", "呼，太热了！我的水全都蒸发了……"],
+    ["Pfiou, je cuis au soleil comme un galet sur la plage !", "Phew, I'm baking in the sun like a beach pebble!", "¡Uf, me aso al sol como una piedra en la playa!", "Puh, ich brate in der Sonne wie ein Strandkiesel!", "Uff, sto cuocendo al sole come un sasso in spiaggia!", "Ufa, estou assando ao sol como uma pedra na praia!", "浜辺の小石みたいに太陽で焼けてるよ！", "天哪，我在太阳下烤得像沙滩上的鹅卵石！"],
+    ["Il fait une chaleur de four aujourd'hui !", "It's boiling hot today!", "¡Hace un calor de horno hoy!", "Heute ist es glühend heiß!", "Oggi fa un caldo da forno!", "Está um calor de forno hoje!", "今日はオーブンみたいに暑いね！", "今天热得像烤炉一样！"],
+    ["Je suis trop content ! Le printemps est là et ma fontaine coule !", "I'm so happy! Spring is here and my fountain is flowing!", "¡Estoy súper feliz! ¡Llegó la primavera y mi fuente fluye!", "Ich bin so glücklich! Der Frühling ist da und mein Brunnen fließt!", "Sono felicissimo! È arrivata la primavera e la mia fontana scorre!", "Estou tão feliz! A primavera chegou e minha fonte está correndo!", "すごく嬉しい！春が来て噴水が流れてるよ！", "我太开心了！春天来了，我的喷泉又流淌起来了！"],
+    ["Quel beau temps, je me sens super bien !", "What lovely weather, I feel great!", "¡Qué buen tiempo, me siento genial!", "Was für ein schönes Wetter, ich fühle mich super!", "Che bel tempo, mi sento benissimo!", "Que tempo lindo, estou me sentindo ótimo!", "いい天気だな、最高に気分がいいよ！", "天气真好，我感觉棒极了！"],
+    ["Vive le printemps, l'eau est toute fraîche !", "Hooray for spring, the water is nice and fresh!", "¡Viva la primavera, el agua está fresquita!", "Es lebe der Frühling, das Wasser ist schön frisch!", "Viva la primavera, l'acqua è freschissima!", "Viva a primavera, a água está bem fresquinha!", "春万歳！水がとっても冷たくて気持ちいい！", "春天万岁，泉水真清凉！"],
+    ["Je suis encore trop content ! J'adore les feuilles d'automne !", "I'm still so happy! I love autumn leaves!", "¡Sigo súper feliz! ¡Me encantan las hojas de otoño!", "Ich bin immer noch so glücklich! Ich liebe Herbstblätter!", "Sono ancora felicissimo! Adoro le foglie d'autunno!", "Ainda estou super feliz! Amo folhas de outono!", "まだまだご機嫌だよ！紅葉が大好き！", "我还是很开心！我最喜欢秋天的落叶了！"],
+    ["L'automne c'est parfait, ni trop chaud ni trop froid !", "Autumn is perfect — not too hot, not too cold!", "¡El otoño es perfecto, ni muy caliente ni muy frío!", "Der Herbst ist perfekt – nicht zu heiß und nicht zu kalt!", "L'autunno è perfetto, né troppo caldo né troppo freddo!", "O outono é perfeito, nem muito quente nem muito frio!", "秋は完璧だね、暑すぎず寒すぎず！", "秋天太完美了，不冷也不热！"],
+    ["Tout va bien pour un caillou heureux !", "All is well for a happy pebble!", "¡Todo va bien para una piedrita feliz!", "Alles bestens für einen glücklichen Stein!", "Tutto bene per un sassolino felice!", "Tudo ótimo para uma pedrinha feliz!", "幸せな小石にとってすべて順調だよ！", "对一颗快乐的小石头来说一切都好！"],
 
     /* Notifications */
     ["Notifications", "Notifications", "Notificaciones", "Benachrichtigungen", "Notifiche", "Notificações", "お知らせ", "通知"],
@@ -182,17 +207,18 @@
   });
 
   const DAY_NIGHT_WORDS = {
-    en: { Jour: "Day", Nuit: "Night" },
-    es: { Jour: "Día", Nuit: "Noche" },
-    de: { Jour: "Tag", Nuit: "Nacht" },
-    it: { Jour: "Giorno", Nuit: "Notte" },
-    pt: { Jour: "Dia", Nuit: "Noite" },
-    ja: { Jour: "昼", Nuit: "夜" },
-    zh: { Jour: "白天", Nuit: "夜晚" }
+    en: { Jour: "Day", Nuit: "Night", Aube: "Dawn", Crépuscule: "Dusk" },
+    es: { Jour: "Día", Nuit: "Noche", Aube: "Alba", Crépuscule: "Ocaso" },
+    de: { Jour: "Tag", Nuit: "Nacht", Aube: "Morgengrauen", Crépuscule: "Abendrot" },
+    it: { Jour: "Giorno", Nuit: "Notte", Aube: "Alba", Crépuscule: "Crepuscolo" },
+    pt: { Jour: "Dia", Nuit: "Noite", Aube: "Alvorada", Crépuscule: "Crepúsculo" },
+    ja: { Jour: "昼", Nuit: "夜", Aube: "夜明け", Crépuscule: "夕暮れ" },
+    zh: { Jour: "白天", Nuit: "夜晚", Aube: "黎明", Crépuscule: "黄昏" }
   };
 
   let currentLang = IS_BOT ? "fr" : detectLanguage();
   const originalTexts = new WeakMap();
+  const originalPlaceholders = new WeakMap();
 
   const tr = (frText) => {
     const key = norm(frText);
@@ -200,10 +226,14 @@
     const exact = DICT[currentLang]?.[key];
     if (exact) return exact;
 
-    /* Traduction dynamique du badge "Jour · 14h58" / "Nuit · 22h10" */
+    /* Traduction dynamique du badge "☀️ Jour · 14h58" / "🌙 Nuit · 22h10" / Aube / Crépuscule */
     const dn = DAY_NIGHT_WORDS[currentLang];
-    if (dn && /^(☀️|🌙)?\s*(Jour|Nuit)\s*·/.test(key)) {
-      return key.replace("Jour", dn.Jour).replace("Nuit", dn.Nuit);
+    if (dn && /^(☀️|🌙|🌅|🌇)?\s*(Jour|Nuit|Aube|Crépuscule)\s*·/.test(key)) {
+      return key
+        .replace("Jour", dn.Jour)
+        .replace("Nuit", dn.Nuit)
+        .replace("Aube", dn.Aube)
+        .replace("Crépuscule", dn.Crépuscule);
     }
     return frText;
   };
@@ -211,8 +241,8 @@
   const TRANSLATABLE_SELECTORS = [
     ".skip-link",
     ".nav-links a",
-    ".nav-auth-label",
-    "#cycle-badge",
+    "#nav-profil-btn > span:last-child",
+    "[class*='cycle']",
     ".hero-badge",
     ".hero h1",
     ".hero-subtitle",
@@ -233,7 +263,8 @@
     ".page-header p",
     ".item-galerie figcaption",
     ".feed-header h2",
-    ".chat-bulle",
+    ".bulle-chat",
+    ".bulle-pierre",
     ".cabane-etiquette",
     ".panneau-titre",
     ".panneau-pied",
@@ -245,6 +276,7 @@
     ".saison-btn",
     "#courrier-titre",
     ".courrier-tab",
+    ".courrier-aide",
     ".courrier-actions button",
     ".courrier-actions a",
     "#studio-titre",
@@ -260,19 +292,31 @@
 
     try {
       document.querySelectorAll(TRANSLATABLE_SELECTORS).forEach((node) => {
-        if (node.children.length > 0 && !node.dataset.i18n) return;
+        const allowRich = node.classList.contains("courrier-aide");
+        if (node.children.length > 0 && !node.dataset.i18n && !allowRich) return;
         const currentNorm = norm(node.textContent);
         if (!originalTexts.has(node)) {
           const key = node.dataset.i18n || currentNorm;
           originalTexts.set(node, key);
-        } else if (DICT.en[currentNorm] || /^(☀️|🌙)?\s*(Jour|Nuit)\s*·/.test(currentNorm)) {
-          /* Un script dynamique (chat, horloge, compteur) a mis à jour le texte français */
+        } else if (DICT.en[currentNorm] || /^(☀️|🌙|🌅|🌇)?\s*(Jour|Nuit|Aube|Crépuscule)\s*·/.test(currentNorm)) {
           originalTexts.set(node, currentNorm);
         }
         const base = originalTexts.get(node);
         if (!base) return;
         const translated = tr(base);
         if (node.textContent !== translated) node.textContent = translated;
+      });
+
+      document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach((el) => {
+        if (!originalPlaceholders.has(el)) {
+          originalPlaceholders.set(el, el.getAttribute("placeholder") || "");
+        }
+        const basePh = originalPlaceholders.get(el);
+        if (!basePh) return;
+        const translatedPh = tr(basePh);
+        if (el.getAttribute("placeholder") !== translatedPh) {
+          el.setAttribute("placeholder", translatedPh);
+        }
       });
     } finally {
       applyingLang = false;
