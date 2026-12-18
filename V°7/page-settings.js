@@ -56,7 +56,7 @@
 
   const mountGearButton = () => {
     const target = document.querySelector(".nav-tools") || document.querySelector(".nav-inner");
-    if (target && !gearBtn.isConnected) target.appendChild(gearBtn);
+    if (target && gearBtn.parentElement !== target) target.appendChild(gearBtn);
   };
   mountGearButton();
   setTimeout(mountGearButton, 150);
@@ -240,6 +240,7 @@
 
   document.addEventListener("auth:change", () => {
     mountGearButton();
+    applyConfigToDom();
     loadPageConfig();
   });
 
