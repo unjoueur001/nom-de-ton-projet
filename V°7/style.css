@@ -2550,3 +2550,45 @@ html.auth-locked body > *:not(#auth-overlay) {
 [data-meteo="orage"] .decor .scene { filter: var(--scene-filtre, none) brightness(0.68) contrast(1.12) saturate(0.75); }
 [data-meteo="brume"] .decor .scene { filter: var(--scene-filtre, none) brightness(1.04) contrast(0.88) saturate(0.75); }
 [data-meteo="vent"] .arbre { animation-duration: 1.7s !important; }
+
+/* ===== Maison du chat : entrée, secousse et coups de griffes >:( ===== */
+.chat-pixel.chat-dedans { opacity: 0; pointer-events: none; transform: scale(0.5); transition: opacity 0.25s ease, transform 0.25s ease; }
+.cabane-secoue { animation: cabane-shake 0.35s ease; }
+@keyframes cabane-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px) rotate(-2deg); }
+  50% { transform: translateX(5px) rotate(2deg); }
+  75% { transform: translateX(-3px); }
+}
+.claw-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: rgba(185, 28, 28, 0.22);
+  animation: claw-flash 0.9s ease-out forwards;
+}
+.claw-line {
+  position: absolute;
+  width: 68vmin;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fff1f2 15%, #ef4444 50%, #991b1b 85%, transparent);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.9);
+  transform-origin: left center;
+  animation: claw-slash 0.55s cubic-bezier(.1, .9, .2, 1) forwards;
+}
+.claw-line.c1 { transform: rotate(-32deg) translateY(-38px) scaleX(0); animation-delay: 0s; }
+.claw-line.c2 { transform: rotate(-32deg) translateY(0px) scaleX(0); animation-delay: 0.06s; }
+.claw-line.c3 { transform: rotate(-32deg) translateY(38px) scaleX(0); animation-delay: 0.12s; }
+@keyframes claw-slash {
+  0% { opacity: 0; filter: brightness(2); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(-32deg) scaleX(1.1); }
+}
+@keyframes claw-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}

@@ -169,8 +169,30 @@
       wrap.append(p);
     }
   };
+  let dansMaison = false;
+  let derangements = 0;
+  let fache = false;
+  try { fache = sessionStorage.getItem("chat-fache") === "1"; } catch {}
+
+  const emettreMaisonEtat = () => {
+    document.dispatchEvent(new CustomEvent("chat:maison-etat", { detail: { dedans: dansMaison, fache } }));
+  };
+
+  const declencherGriffure = () => {
+    const ov = document.createElement("div");
+    ov.className = "claw-overlay";
+    ov.setAttribute("aria-hidden", "true");
+    ov.innerHTML = `<span class="claw-line c1"></span><span class="claw-line c2"></span><span class="claw-line c3"></span>`;
+    document.body.appendChild(ov);
+    setTimeout(() => ov.remove(), 950);
+  };
+
   const caresser = () => {
     touche = true;
+    if (fache) {
+      dire("Non, tu m'as dérangé ! Je boude >:(", false);
+      return;
+    }
     let i;
     do { i = Math.floor(Math.random() * CARESSES.length); } while (i === derniere);
     derniere = i;
@@ -185,10 +207,24 @@
   wrap.addEventListener("pointerleave", () => { if (!joie) vite = 1; });
 
   /* ===== Le chat grimpe, descend en rappel/glissade ou saute vers sa cible ===== */
-  const aller = (cible, texte, coeur = false) => {
+  const aller = (cible, texte, coeur = false, onArrive = null) => {
     if (!cible) return;
     touche = true;
-    if (cible === wrap.parentElement) { dire(texte, coeur); return; }
+    if (fache && !onArrive) {
+      dire("Non, je ne t'aide plus ! >:(", false);
+      return;
+    }
+    if (dansMaison && !onArrive) {
+      dansMaison = false;
+      derangements = 0;
+      cv.classList.remove("chat-dedans");
+      emettreMaisonEtat();
+    }
+    if (cible === wrap.parentElement) {
+      dire(texte, coeur);
+      if (onArrive) onArrive();
+      return;
+    }
     if (saut) return;
 
     const a = wrap.getBoundingClientRect();
@@ -196,7 +232,11 @@
     const b = wrap.getBoundingClientRect();
     const dx = a.left - b.left, dy = a.top - b.top;
 
-    if (calme || !wrap.animate) { dire(texte, coeur); return; }
+    if (calme || !wrap.animate) {
+      dire(texte, coeur);
+      if (onArrive) onArrive();
+      return;
+    }
 
     saut = true;
     const dist = Math.hypot(dx, dy);
@@ -260,7 +300,53 @@
       else arreter();
       etincelles(["#d9a066", "#ffe2b8", "#ffffff"]);
       dire(texte, coeur);
+      if (onArrive) onArrive();
     };
+  };
+
+  /* Interaction maison du chat : entre dedans, prévient si on le dérange, griffe au 5e clic >:( */
+  const AVERTISSEMENTS = [
+    "Hé ! Je me repose dans ma maison, laisse-moi dormir...",
+    "Arrête de toquer ! Je t'avais prévenu...",
+    "Dernier avertissement, je sors les griffes !",
+    "GRRR ! Encore un clic et tu vas le regretter !"
+  ];
+
+  const gererMaison = (cible) => {
+    if (!cible) return;
+    if (fache) {
+      if (cible !== wrap.parentElement) cible.append(wrap);
+      dansMaison = true;
+      cv.classList.add("chat-dedans");
+      emettreMaisonEtat();
+      dire("Laisse-moi ! Je ne t'aide plus >:(", false);
+      return;
+    }
+    if (!dansMaison) {
+      aller(cible, "Je rentre faire une sieste dans ma maison ! 💤", true, () => {
+        dansMaison = true;
+        derangements = 0;
+        cv.classList.add("chat-dedans");
+        emettreMaisonEtat();
+      });
+      return;
+    }
+    derangements += 1;
+    const btnCabane = document.getElementById("cabane-btn");
+    if (btnCabane) {
+      btnCabane.classList.remove("cabane-secoue");
+      void btnCabane.offsetWidth;
+      btnCabane.classList.add("cabane-secoue");
+    }
+    if (derangements < 5) {
+      dire(AVERTISSEMENTS[derangements - 1], false);
+    } else {
+      fache = true;
+      try { sessionStorage.setItem("chat-fache", "1"); } catch {}
+      emettreMaisonEtat();
+      declencherGriffure();
+      dire("SHHH ! *GRIFFE* >:( C'est fini, je ne t'aide plus !", false);
+    }
   };
 
   /* Un clic sur une carte : le chat y saute/grimpe et commente */
@@ -273,7 +359,21 @@
 
   /* Le reste du site peut parler au chat */
   document.addEventListener("chat:aller", (e) => aller(e.detail.cible, e.detail.texte, e.detail.coeur));
-  document.addEventListener("chat:dire", (e) => dire(e.detail.texte, e.detail.coeur));
+  document.addEventListener("chat:dire", (e) => {
+    if (fache) { dire("Non. Je boude >:(", false); return; }
+    dire(e.detail.texte, e.detail.coeur);
+  });
+  document.addEventListener("chat:maison", (e) => gererMaison(e.detail?.cible));
+
+  if (fache) {
+    const cz = document.getElementById("cabane-zone");
+    if (cz) {
+      cz.append(wrap);
+      dansMaison = true;
+      cv.classList.add("chat-dedans");
+      emettreMaisonEtat();
+    }
+  }
 
   dessiner();
   if (!calme && "IntersectionObserver" in window) {
