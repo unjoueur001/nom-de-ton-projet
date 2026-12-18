@@ -670,6 +670,7 @@
     const latestTs = notifications.reduce((m, n) => Math.max(m, n.updated_at || n.created_at || 0), Math.floor(Date.now() / 1000));
     setLastSeen(latestTs);
     updateBadge();
+    fetchNotifications(false);
   };
 
   bellBtn?.addEventListener("click", openNotifDialog);
@@ -835,6 +836,9 @@
     fetchNotifications(true);
     setInterval(() => {
       if (document.visibilityState === "visible") fetchNotifications(true);
-    }, 60_000);
+    }, 30_000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") fetchNotifications(true);
+    });
   }
 })();
