@@ -6,14 +6,23 @@ import re
 import secrets
 import sqlite3
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+USE_PG = bool(DATABASE_URL and psycopg is not None)
 DB_PATH = Path(os.environ.get("VISITS_DB_PATH", Path(__file__).parent / "visits.db"))
 PSEUDOS_FILE = Path(__file__).parent.parent / "V°7" / "data" / "pseudos.json"
 
@@ -24,19 +33,54 @@ MAX_AVATAR_LEN = 450_000  # ~300 KB en data URI base64
 CHALLENGES: dict[str, tuple[int, float]] = {}
 
 
-def get_connection() -> sqlite3.Connection:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+def _adapt_sql(sql: str) -> str:
+    return sql.replace("?", "%s") if USE_PG else sql
 
 
-def sync_pseudos_file(conn: sqlite3.Connection) -> None:
+@contextmanager
+def get_db():
+    if USE_PG:
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(DB_PATH)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+
+def db_execute(conn: Any, sql: str, params: tuple = ()):
+    return conn.execute(_adapt_sql(sql), params)
+
+
+def db_fetchone(conn: Any, sql: str, params: tuple = ()) -> Optional[dict]:
+    row = db_execute(conn, sql, params).fetchone()
+    return dict(row) if row is not None else None
+
+
+def db_fetchall(conn: Any, sql: str, params: tuple = ()) -> list[dict]:
+    rows = db_execute(conn, sql, params).fetchall()
+    return [dict(r) for r in rows]
+
+
+def sync_pseudos_file(conn: Any) -> None:
     """Enregistre la liste publique des pseudos utilisés (sans mots de passe) dans V°7/data/pseudos.json."""
     try:
-        rows = conn.execute(
-            "SELECT username FROM users ORDER BY LOWER(username)"
-        ).fetchall()
+        rows = db_fetchall(conn, "SELECT username FROM users ORDER BY LOWER(username)")
         PSEUDOS_FILE.parent.mkdir(parents=True, exist_ok=True)
         PSEUDOS_FILE.write_text(
             json.dumps({"pseudos": [r["username"] for r in rows]}, ensure_ascii=False, indent=2) + "\n",
@@ -47,42 +91,79 @@ def sync_pseudos_file(conn: sqlite3.Connection) -> None:
 
 
 def init_db() -> None:
-    with get_connection() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS site_stats (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                total_visits INTEGER NOT NULL DEFAULT 0
+    with get_db() as conn:
+        if USE_PG:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS site_stats (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    total_visits INTEGER NOT NULL DEFAULT 0
+                )
+                """
             )
-            """
-        )
-        conn.execute(
-            "INSERT OR IGNORE INTO site_stats (id, total_visits) VALUES (1, 0)"
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                password_hash TEXT NOT NULL,
-                avatar TEXT DEFAULT '',
-                visit_count INTEGER NOT NULL DEFAULT 0,
-                created_at INTEGER NOT NULL
+            conn.execute(
+                "INSERT INTO site_stats (id, total_visits) VALUES (1, 0) ON CONFLICT (id) DO NOTHING"
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS sessions (
-                token TEXT PRIMARY KEY,
-                user_id INTEGER NOT NULL,
-                created_at INTEGER NOT NULL,
-                expires_at INTEGER NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id SERIAL PRIMARY KEY,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL,
+                    avatar TEXT DEFAULT '',
+                    visit_count INTEGER NOT NULL DEFAULT 0,
+                    created_at BIGINT NOT NULL
+                )
+                """
             )
-            """
-        )
-        conn.commit()
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username))"
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sessions (
+                    token TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    created_at BIGINT NOT NULL,
+                    expires_at BIGINT NOT NULL
+                )
+                """
+            )
+        else:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS site_stats (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    total_visits INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
+            conn.execute(
+                "INSERT OR IGNORE INTO site_stats (id, total_visits) VALUES (1, 0)"
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    password_hash TEXT NOT NULL,
+                    avatar TEXT DEFAULT '',
+                    visit_count INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sessions (
+                    token TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
         sync_pseudos_file(conn)
 
 
@@ -149,18 +230,19 @@ def verify_challenge(challenge_id: str, answer: str) -> None:
         raise HTTPException(status_code=400, detail="Réponse anti-robot incorrecte.")
 
 
-def create_session(conn: sqlite3.Connection, user_id: int) -> str:
+def create_session(conn: Any, user_id: int) -> str:
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     expires = now + 60 * 60 * 24 * 30  # 30 jours
-    conn.execute(
+    db_execute(
+        conn,
         "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
         (token, user_id, now, expires),
     )
     return token
 
 
-def user_payload(row: sqlite3.Row) -> dict:
+def user_payload(row: dict) -> dict:
     return {
         "id": row["id"],
         "username": row["username"],
@@ -170,20 +252,21 @@ def user_payload(row: sqlite3.Row) -> dict:
     }
 
 
-def get_current_user(authorization: Optional[str] = Header(default=None)) -> sqlite3.Row:
+def get_current_user(authorization: Optional[str] = Header(default=None)) -> dict:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Non connecté.")
     token = authorization[7:].strip()
     now = int(time.time())
-    with get_connection() as conn:
-        row = conn.execute(
+    with get_db() as conn:
+        row = db_fetchone(
+            conn,
             """
             SELECT u.* FROM users u
             JOIN sessions s ON s.user_id = u.id
             WHERE s.token = ? AND s.expires_at > ?
             """,
             (token, now),
-        ).fetchone()
+        )
     if not row:
         raise HTTPException(status_code=401, detail="Session expirée ou invalide.")
     return row
@@ -229,30 +312,23 @@ app.add_middleware(
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "database": "postgresql" if USE_PG else "sqlite"}
 
 
 @app.post("/api/visits")
 def record_visit() -> dict[str, int]:
     """Increment the global visit counter by 1 and return the new total."""
-    with get_connection() as conn:
-        conn.execute(
-            "UPDATE site_stats SET total_visits = total_visits + 1 WHERE id = 1"
-        )
-        conn.commit()
-        row = conn.execute(
-            "SELECT total_visits FROM site_stats WHERE id = 1"
-        ).fetchone()
+    with get_db() as conn:
+        db_execute(conn, "UPDATE site_stats SET total_visits = total_visits + 1 WHERE id = 1")
+        row = db_fetchone(conn, "SELECT total_visits FROM site_stats WHERE id = 1")
     return {"total_visits": row["total_visits"]}
 
 
 @app.get("/api/visits")
 def get_visits() -> dict[str, int]:
     """Return the current global visit count without incrementing."""
-    with get_connection() as conn:
-        row = conn.execute(
-            "SELECT total_visits FROM site_stats WHERE id = 1"
-        ).fetchone()
+    with get_db() as conn:
+        row = db_fetchone(conn, "SELECT total_visits FROM site_stats WHERE id = 1")
     return {"total_visits": row["total_visits"]}
 
 
@@ -271,10 +347,8 @@ def check_username(username: str) -> dict[str, bool]:
     u = username.strip()
     if not USERNAME_RE.match(u):
         return {"available": False, "valid": False}
-    with get_connection() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM users WHERE username = ? COLLATE NOCASE", (u,)
-        ).fetchone()
+    with get_db() as conn:
+        row = db_fetchone(conn, "SELECT 1 AS ok FROM users WHERE LOWER(username) = LOWER(?)", (u,))
     return {"available": row is None, "valid": True}
 
 
@@ -290,21 +364,29 @@ def register(body: RegisterBody) -> dict:
     pw_hash = hash_password(body.password)
     now = int(time.time())
 
-    with get_connection() as conn:
-        existing = conn.execute(
-            "SELECT 1 FROM users WHERE username = ? COLLATE NOCASE", (username,)
-        ).fetchone()
+    with get_db() as conn:
+        existing = db_fetchone(
+            conn, "SELECT 1 AS ok FROM users WHERE LOWER(username) = LOWER(?)", (username,)
+        )
         if existing:
             raise HTTPException(status_code=409, detail="Ce pseudo est déjà pris.")
-        cur = conn.execute(
-            "INSERT INTO users (username, password_hash, avatar, visit_count, created_at) VALUES (?, ?, ?, 1, ?)",
-            (username, pw_hash, avatar, now),
-        )
-        user_id = cur.lastrowid
+        if USE_PG:
+            inserted = db_fetchone(
+                conn,
+                "INSERT INTO users (username, password_hash, avatar, visit_count, created_at) VALUES (?, ?, ?, 1, ?) RETURNING id",
+                (username, pw_hash, avatar, now),
+            )
+            user_id = inserted["id"]
+        else:
+            cur = db_execute(
+                conn,
+                "INSERT INTO users (username, password_hash, avatar, visit_count, created_at) VALUES (?, ?, ?, 1, ?)",
+                (username, pw_hash, avatar, now),
+            )
+            user_id = cur.lastrowid
         token = create_session(conn, user_id)
-        conn.commit()
         sync_pseudos_file(conn)
-        user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        user = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user_id,))
 
     return {"token": token, "user": user_payload(user)}
 
@@ -313,18 +395,15 @@ def register(body: RegisterBody) -> dict:
 def login(body: LoginBody) -> dict:
     verify_challenge(body.challenge_id, body.challenge_answer)
     username = body.username.strip()
-    with get_connection() as conn:
-        user = conn.execute(
-            "SELECT * FROM users WHERE username = ? COLLATE NOCASE", (username,)
-        ).fetchone()
+    with get_db() as conn:
+        user = db_fetchone(
+            conn, "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username,)
+        )
         if not user or not verify_password(body.password, user["password_hash"]):
             raise HTTPException(status_code=401, detail="Pseudo ou mot de passe incorrect.")
-        conn.execute(
-            "UPDATE users SET visit_count = visit_count + 1 WHERE id = ?", (user["id"],)
-        )
+        db_execute(conn, "UPDATE users SET visit_count = visit_count + 1 WHERE id = ?", (user["id"],))
         token = create_session(conn, user["id"])
-        conn.commit()
-        user = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+        user = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
 
     return {"token": token, "user": user_payload(user)}
 
@@ -333,31 +412,27 @@ def login(body: LoginBody) -> dict:
 def logout(authorization: Optional[str] = Header(default=None)) -> dict[str, bool]:
     if authorization and authorization.startswith("Bearer "):
         token = authorization[7:].strip()
-        with get_connection() as conn:
-            conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
-            conn.commit()
+        with get_db() as conn:
+            db_execute(conn, "DELETE FROM sessions WHERE token = ?", (token,))
     return {"ok": True}
 
 
 @app.get("/api/auth/me")
-def me(user: sqlite3.Row = Depends(get_current_user)) -> dict:
+def me(user: dict = Depends(get_current_user)) -> dict:
     return {"user": user_payload(user)}
 
 
 @app.post("/api/auth/visit")
-def record_user_visit(user: sqlite3.Row = Depends(get_current_user)) -> dict:
-    with get_connection() as conn:
-        conn.execute(
-            "UPDATE users SET visit_count = visit_count + 1 WHERE id = ?", (user["id"],)
-        )
-        conn.commit()
-        updated = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+def record_user_visit(user: dict = Depends(get_current_user)) -> dict:
+    with get_db() as conn:
+        db_execute(conn, "UPDATE users SET visit_count = visit_count + 1 WHERE id = ?", (user["id"],))
+        updated = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
     return {"user": user_payload(updated)}
 
 
 @app.patch("/api/auth/profile")
 def update_profile(
-    body: ProfileUpdateBody, user: sqlite3.Row = Depends(get_current_user)
+    body: ProfileUpdateBody, user: dict = Depends(get_current_user)
 ) -> dict:
     new_username = user["username"]
     new_avatar = user["avatar"] or ""
@@ -380,21 +455,22 @@ def update_profile(
             raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect.")
         new_hash = hash_password(body.new_password)
 
-    with get_connection() as conn:
+    with get_db() as conn:
         if username_changed:
-            taken = conn.execute(
-                "SELECT 1 FROM users WHERE username = ? COLLATE NOCASE AND id != ?",
+            taken = db_fetchone(
+                conn,
+                "SELECT 1 AS ok FROM users WHERE LOWER(username) = LOWER(?) AND id != ?",
                 (new_username, user["id"]),
-            ).fetchone()
+            )
             if taken:
                 raise HTTPException(status_code=409, detail="Ce pseudo est déjà pris.")
-        conn.execute(
+        db_execute(
+            conn,
             "UPDATE users SET username = ?, avatar = ?, password_hash = ? WHERE id = ?",
             (new_username, new_avatar, new_hash, user["id"]),
         )
-        conn.commit()
         if username_changed:
             sync_pseudos_file(conn)
-        updated = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+        updated = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
 
     return {"user": user_payload(updated)}
