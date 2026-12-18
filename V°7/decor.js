@@ -1193,11 +1193,41 @@
 
     const lang = getLangCode();
 
-    /* Deux travées de fil bien accrochées : Arbres gauche (x=36,y=30) -> Cabane (x=118,y=26) et Cabane (x=136,y=26) -> Arbres droite (x=206,y=30) */
-    const spans = [
-      { x1: 36, y1: 30, x2: 118, y2: 26, sag: 8 },
-      { x1: 136, y1: 26, x2: 206, y2: 30, sag: 8 }
-    ];
+    /* Calcule les points d'attache réels sur les arbres et le toit de la cabane (s'adapte à toute largeur d'écran) */
+    const getSpans = () => {
+      const cr = eventCv.getBoundingClientRect();
+      const arbreG = $("#arbre");
+      const cabaneEl = $("#cabane");
+      const arbreD = document.querySelector('.arbres-droite canvas[data-arbre="5"]') || document.querySelector(".arbres-droite canvas");
+      if (!cr.width || !cr.height || !arbreG || !cabaneEl || !arbreD) {
+        return [
+          { x1: 36, y1: 30, x2: 118, y2: 26, sag: 8 },
+          { x1: 136, y1: 26, x2: 218, y2: 30, sag: 8 }
+        ];
+      }
+      const toX = (px) => Math.max(2, Math.min(237, Math.round(((px - cr.left) / cr.width) * 240)));
+      const toY = (py) => Math.max(4, Math.min(60, Math.round(((py - cr.top) / cr.height) * 68)));
+      const rG = arbreG.getBoundingClientRect();
+      const rC = cabaneEl.getBoundingClientRect();
+      const rD = arbreD.getBoundingClientRect();
+      return [
+        {
+          x1: toX(rG.left + rG.width * 0.55),
+          y1: toY(rG.top + rG.height * 0.34),
+          x2: toX(rC.left + rC.width * 0.16),
+          y2: toY(rC.top + rC.height * 0.36),
+          sag: 7
+        },
+        {
+          x1: toX(rC.left + rC.width * 0.84),
+          y1: toY(rC.top + rC.height * 0.36),
+          x2: toX(rD.left + rD.width * 0.45),
+          y2: toY(rD.top + rD.height * 0.34),
+          sag: 7
+        }
+      ];
+    };
+    const spans = getSpans();
 
     const ySurFil = (span, x) => {
       const t = (x - span.x1) / (span.x2 - span.x1);
