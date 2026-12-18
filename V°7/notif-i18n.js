@@ -17,9 +17,9 @@
   const isAdmin = (user) => Boolean(user && user.is_admin === true && (user.username || "").toLowerCase() === ADMIN_NAME);
 
   /* ========================================================================
-   * 1. TRADUCTION AUTOMATIQUE (Langue navigateur -> Position supposée via fuseau)
+   * 1. TRADUCTION COMPLÈTE (FR, EN, ES, DE, IT, PT, JA, ZH)
    * ======================================================================== */
-  const SUPPORTED_LANGS = ["fr", "en", "es", "de", "it", "pt", "ja"];
+  const SUPPORTED_LANGS = ["fr", "en", "es", "de", "it", "pt", "ja", "zh"];
   const LANG_LABELS = {
     fr: "🇫🇷 FR",
     en: "🇬🇧 EN",
@@ -27,10 +27,10 @@
     de: "🇩🇪 DE",
     it: "🇮🇹 IT",
     pt: "🇵🇹 PT",
-    ja: "🇯🇵 JA"
+    ja: "🇯🇵 JA",
+    zh: "🇨🇳 ZH"
   };
 
-  /* Carte de secours par fuseau horaire (position supposée sans demander le GPS) */
   const TZ_TO_LANG = [
     [/^(Europe\/Paris|Europe\/Brussels|Europe\/Luxembourg|Europe\/Monaco|America\/Montreal|America\/Toronto|Africa\/Casablanca|Africa\/Algiers|Africa\/Tunis|Africa\/Dakar|Indian\/Reunion)/i, "fr"],
     [/^(Europe\/Madrid|Atlantic\/Canary|America\/Mexico|America\/Bogota|America\/Lima|America\/Santiago|America\/Argentina|America\/Caracas|America\/Havana|America\/Montevideo)/i, "es"],
@@ -38,6 +38,7 @@
     [/^(Europe\/Rome|Europe\/Vatican|Europe\/San_Marino)/i, "it"],
     [/^(Europe\/Lisbon|Atlantic\/Azores|America\/Sao_Paulo|America\/Fortaleza|America\/Recife|America\/Bahia)/i, "pt"],
     [/^(Asia\/Tokyo)/i, "ja"],
+    [/^(Asia\/Shanghai|Asia\/Hong_Kong|Asia\/Taipei|Asia\/Macau|Asia\/Chongqing|Asia\/Urumqi)/i, "zh"],
     [/^(Europe\/London|Europe\/Dublin|America\/New_York|America\/Chicago|America\/Denver|America\/Los_Angeles|Australia\/|Pacific\/Auckland)/i, "en"]
   ];
 
@@ -47,7 +48,6 @@
       if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
     } catch {}
 
-    /* Priorité 1 : langues du navigateur (meilleure précision que la seule géoloc) */
     const navLangs = Array.isArray(navigator.languages) && navigator.languages.length
       ? navigator.languages
       : [navigator.language || ""];
@@ -56,7 +56,6 @@
       if (SUPPORTED_LANGS.includes(code)) return code;
     }
 
-    /* Priorité 2 : position supposée via fuseau horaire */
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
       for (const [re, code] of TZ_TO_LANG) {
@@ -67,299 +66,153 @@
     return "fr";
   };
 
-  /* Dictionnaire FR -> langues cibles (phrases & libellés exacts du site) */
-  const DICT = {
-    en: {
-      "Portfolio": "Portfolio",
-      "Galerie": "Gallery",
-      "Publications": "Posts",
-      "À propos": "About",
-      "Aller au contenu principal": "Skip to main content",
-      "Création & Jeux vidéo": "Creation & Video Games",
-      "Portfolio de Unjoueur001": "Unjoueur001's Portfolio",
-      "Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !": "Welcome to Unjoueur001's portfolio — thanks for stopping by!",
-      "Explorer le portfolio": "Explore portfolio",
-      "Voir les publications": "View posts",
-      "Pôles de projets": "Project areas",
-      "Captures sélectionnées": "Selected shots",
-      "% Indépendant": "% Independent",
-      "Sélection": "Selection",
-      "Projets & Réalisations": "Projects & Creations",
-      "Photographie in-game": "In-game photography",
-      "Galerie & Shaders": "Gallery & Shaders",
-      "Découvrir la galerie →": "Explore gallery →",
-      "Voir les publications →": "View posts →",
-      "Maison du chat": "Cat's house",
-      "VISITES": "VISITS",
-      "compteur global": "global counter",
-      "Boîte à conseils": "Suggestion box",
-      "Crédits & Mentions": "Credits & Info",
-      "Créateur du site": "Site creator",
-      "Aide au code": "Coding help",
-      "Mascotte interactive": "Interactive mascot",
-      "Mon GitHub": "My GitHub",
-      "Fichiers du site": "Site source files",
-      "Période :": "Season:",
-      "❄️ Hiver (Noël)": "❄️ Winter (Christmas)",
-      "🌸 Printemps": "🌸 Spring",
-      "☀️ Été": "☀️ Summer",
-      "🍂 Automne": "🍂 Autumn",
-      "Journal de bord": "Devlog",
-      "Mes publications": "My posts",
-      "Fil des publications": "Posts feed",
-      "Publier un nouveau post": "Publish a new post",
-      "Publier le post →": "Publish post →",
-      "Notifications": "Notifications",
-      "Activer les alertes": "Enable browser alerts",
-      "Alertes activées ✓": "Alerts enabled ✓",
-      "Alertes bloquées": "Alerts blocked",
-      "Aucune notification pour le moment.": "No notifications yet.",
-      "Envoyer une notification": "Send a notification",
-      "Modifier la notification": "Edit notification",
-      "Enregistrer": "Save",
-      "Annuler": "Cancel",
-      "Modifier": "Edit",
-      "Supprimer": "Delete",
-      "Fermer": "Close",
-      "Ouvrir le lien ↗": "Open link ↗"
-    },
-    es: {
-      "Portfolio": "Portafolio",
-      "Galerie": "Galería",
-      "Publications": "Publicaciones",
-      "À propos": "Acerca de",
-      "Création & Jeux vidéo": "Creación y Videojuegos",
-      "Portfolio de Unjoueur001": "Portafolio de Unjoueur001",
-      "Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !": "Bienvenido al portafolio de Unjoueur001 — ¡gracias por visitarlo!",
-      "Explorer le portfolio": "Explorar portafolio",
-      "Voir les publications": "Ver publicaciones",
-      "Pôles de projets": "Áreas de proyectos",
-      "Captures sélectionnées": "Capturas seleccionadas",
-      "% Indépendant": "% Independiente",
-      "Sélection": "Selección",
-      "Projets & Réalisations": "Proyectos y Creaciones",
-      "Photographie in-game": "Fotografía in-game",
-      "Galerie & Shaders": "Galería y Shaders",
-      "Découvrir la galerie →": "Descubrir galería →",
-      "Voir les publications →": "Ver publicaciones →",
-      "Maison du chat": "Casa del gato",
-      "VISITES": "VISITAS",
-      "compteur global": "contador global",
-      "Boîte à conseils": "Buzón de ideas",
-      "Crédits & Mentions": "Créditos",
-      "Créateur du site": "Creador del sitio",
-      "Aide au code": "Ayuda de código",
-      "Mascotte interactive": "Mascota interactiva",
-      "Mon GitHub": "Mi GitHub",
-      "Fichiers du site": "Archivos del sitio",
-      "Période :": "Estación:",
-      "❄️ Hiver (Noël)": "❄️ Invierno (Navidad)",
-      "🌸 Printemps": "🌸 Primavera",
-      "☀️ Été": "☀️ Verano",
-      "🍂 Automne": "🍂 Otoño",
-      "Journal de bord": "Diario",
-      "Mes publications": "Mis publicaciones",
-      "Fil des publications": "Publicaciones",
-      "Publier un nouveau post": "Publicar nuevo post",
-      "Publier le post →": "Publicar →",
-      "Notifications": "Notificaciones",
-      "Activer les alertes": "Activar alertas",
-      "Alertes activées ✓": "Alertas activadas ✓",
-      "Alertes bloquées": "Alertas bloqueadas",
-      "Aucune notification pour le moment.": "No hay notificaciones por ahora.",
-      "Envoyer une notification": "Enviar notificación",
-      "Modifier la notification": "Editar notificación",
-      "Enregistrer": "Guardar",
-      "Annuler": "Cancelar",
-      "Modifier": "Editar",
-      "Supprimer": "Eliminar",
-      "Fermer": "Cerrar",
-      "Ouvrir le lien ↗": "Abrir enlace ↗"
-    },
-    de: {
-      "Portfolio": "Portfolio",
-      "Galerie": "Galerie",
-      "Publications": "Beiträge",
-      "À propos": "Über mich",
-      "Création & Jeux vidéo": "Kreativität & Videospiele",
-      "Portfolio de Unjoueur001": "Portfolio von Unjoueur001",
-      "Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !": "Willkommen im Portfolio von Unjoueur001 — danke fürs Vorbeischauen!",
-      "Explorer le portfolio": "Portfolio entdecken",
-      "Voir les publications": "Beiträge ansehen",
-      "Pôles de projets": "Projektbereiche",
-      "Captures sélectionnées": "Ausgewählte Screenshots",
-      "% Indépendant": "% Unabhängig",
-      "Sélection": "Auswahl",
-      "Projets & Réalisations": "Projekte & Werke",
-      "Photographie in-game": "In-Game-Fotografie",
-      "Galerie & Shaders": "Galerie & Shader",
-      "Découvrir la galerie →": "Galerie entdecken →",
-      "Voir les publications →": "Beiträge ansehen →",
-      "Maison du chat": "Katzenhaus",
-      "VISITES": "BESUCHE",
-      "compteur global": "Gesamtzähler",
-      "Boîte à conseils": "Ideenbox",
-      "Crédits & Mentions": "Credits & Hinweise",
-      "Créateur du site": "Ersteller",
-      "Aide au code": "Code-Hilfe",
-      "Mascotte interactive": "Interaktives Maskottchen",
-      "Mon GitHub": "Mein GitHub",
-      "Fichiers du site": "Quellcode",
-      "Période :": "Jahreszeit:",
-      "❄️ Hiver (Noël)": "❄️ Winter (Weihnachten)",
-      "🌸 Printemps": "🌸 Frühling",
-      "☀️ Été": "☀️ Sommer",
-      "🍂 Automne": "🍂 Herbst",
-      "Journal de bord": "Tagebuch",
-      "Mes publications": "Meine Beiträge",
-      "Fil des publications": "Beitrags-Feed",
-      "Notifications": "Benachrichtigungen",
-      "Activer les alertes": "Alerts aktivieren",
-      "Alertes activées ✓": "Alerts aktiv ✓",
-      "Alertes bloquées": "Alerts blockiert",
-      "Aucune notification pour le moment.": "Noch keine Benachrichtigungen.",
-      "Envoyer une notification": "Benachrichtigung senden",
-      "Modifier la notification": "Benachrichtigung bearbeiten",
-      "Enregistrer": "Speichern",
-      "Annuler": "Abbrechen",
-      "Modifier": "Bearbeiten",
-      "Supprimer": "Löschen",
-      "Fermer": "Schließen",
-      "Ouvrir le lien ↗": "Link öffnen ↗"
-    },
-    it: {
-      "Portfolio": "Portfolio",
-      "Galerie": "Galleria",
-      "Publications": "Post",
-      "À propos": "Info",
-      "Création & Jeux vidéo": "Creazione e Videogiochi",
-      "Portfolio de Unjoueur001": "Portfolio di Unjoueur001",
-      "Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !": "Benvenuto nel portfolio di Unjoueur001 — grazie per la visita!",
-      "Explorer le portfolio": "Esplora portfolio",
-      "Voir les publications": "Vedi i post",
-      "Sélection": "Selezione",
-      "Projets & Réalisations": "Progetti e Creazioni",
-      "Galerie & Shaders": "Galleria e Shader",
-      "Découvrir la galerie →": "Scopri la galleria →",
-      "Voir les publications →": "Vedi i post →",
-      "Maison du chat": "Casa del gatto",
-      "VISITES": "VISITE",
-      "compteur global": "contatore globale",
-      "Boîte à conseils": "Casella consigli",
-      "Crédits & Mentions": "Crediti",
-      "Période :": "Stagione:",
-      "❄️ Hiver (Noël)": "❄️ Inverno (Natale)",
-      "🌸 Printemps": "🌸 Primavera",
-      "☀️ Été": "☀️ Estate",
-      "🍂 Automne": "🍂 Autunno",
-      "Mes publications": "I miei post",
-      "Notifications": "Notifiche",
-      "Activer les alertes": "Attiva avvisi",
-      "Alertes activées ✓": "Avvisi attivi ✓",
-      "Alertes bloquées": "Avvisi bloccati",
-      "Aucune notification pour le moment.": "Nessuna notifica al momento.",
-      "Envoyer une notification": "Invia notifica",
-      "Modifier la notification": "Modifica notifica",
-      "Enregistrer": "Salva",
-      "Annuler": "Annulla",
-      "Modifier": "Modifica",
-      "Supprimer": "Elimina",
-      "Fermer": "Chiudi",
-      "Ouvrir le lien ↗": "Apri link ↗"
-    },
-    pt: {
-      "Portfolio": "Portfólio",
-      "Galerie": "Galeria",
-      "Publications": "Publicações",
-      "À propos": "Sobre",
-      "Création & Jeux vidéo": "Criação e Jogos",
-      "Portfolio de Unjoueur001": "Portfólio de Unjoueur001",
-      "Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !": "Bem-vindo ao portfólio de Unjoueur001 — obrigado por visitar!",
-      "Explorer le portfolio": "Explorar portfólio",
-      "Voir les publications": "Ver publicações",
-      "Sélection": "Seleção",
-      "Projets & Réalisations": "Projetos e Criações",
-      "Galerie & Shaders": "Galeria e Shaders",
-      "Découvrir la galerie →": "Explorar galeria →",
-      "Voir les publications →": "Ver publicações →",
-      "Maison du chat": "Casa do gato",
-      "VISITES": "VISITAS",
-      "compteur global": "contador global",
-      "Boîte à conseils": "Caixa de ideias",
-      "Crédits & Mentions": "Créditos",
-      "Période :": "Estação:",
-      "❄️ Hiver (Noël)": "❄️ Inverno (Natal)",
-      "🌸 Printemps": "🌸 Primavera",
-      "☀️ Été": "☀️ Verão",
-      "🍂 Automne": "🍂 Outono",
-      "Mes publications": "Minhas publicações",
-      "Notifications": "Notificações",
-      "Activer les alertes": "Ativar alertas",
-      "Alertes activées ✓": "Alertas ativos ✓",
-      "Alertes bloquées": "Alertas bloqueados",
-      "Aucune notification pour le moment.": "Nenhuma notificação por enquanto.",
-      "Envoyer une notification": "Enviar notificação",
-      "Modifier la notification": "Editar notificação",
-      "Enregistrer": "Salvar",
-      "Annuler": "Cancelar",
-      "Modifier": "Editar",
-      "Supprimer": "Excluir",
-      "Fermer": "Fechar",
-      "Ouvrir le lien ↗": "Abrir link ↗"
-    },
-    ja: {
-      "Portfolio": "ポートフォリオ",
-      "Galerie": "ギャラリー",
-      "Publications": "投稿",
-      "À propos": "プロフィール",
-      "Création & Jeux vidéo": "クリエイション＆ゲーム",
-      "Portfolio de Unjoueur001": "Unjoueur001 のポートフォリオ",
-      "Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !": "Unjoueur001 のポートフォリオへようこそ！",
-      "Explorer le portfolio": "ポートフォリオを見る",
-      "Voir les publications": "投稿を見る",
-      "Sélection": "ピックアップ",
-      "Projets & Réalisations": "プロジェクト＆作品",
-      "Galerie & Shaders": "ギャラリー＆シェーダー",
-      "Découvrir la galerie →": "ギャラリーを見る →",
-      "Voir les publications →": "投稿を見る →",
-      "Maison du chat": "ネコの家",
-      "VISITES": "訪問数",
-      "compteur global": "合計カウンター",
-      "Boîte à conseils": "目安箱",
-      "Crédits & Mentions": "クレジット",
-      "Période :": "季節:",
-      "❄️ Hiver (Noël)": "❄️ 冬 (クリスマス)",
-      "🌸 Printemps": "🌸 春",
-      "☀️ Été": "☀️ 夏",
-      "🍂 Automne": "🍂 秋",
-      "Mes publications": "投稿一覧",
-      "Notifications": "お知らせ",
-      "Activer les alertes": "通知をオンにする",
-      "Alertes activées ✓": "通知オン ✓",
-      "Alertes bloquées": "通知ブロック中",
-      "Aucune notification pour le moment.": "お知らせはまだありません。",
-      "Envoyer une notification": "お知らせを送信",
-      "Modifier la notification": "お知らせを編集",
-      "Enregistrer": "保存",
-      "Annuler": "キャンセル",
-      "Modifier": "編集",
-      "Supprimer": "削除",
-      "Fermer": "閉じる",
-      "Ouvrir le lien ↗": "リンクを開く ↗"
-    }
+  /* Dictionnaire complet : clé = texte français normalisé -> [en, es, de, it, pt, ja, zh] */
+  const ROWS = [
+    ["Portfolio", "Portfolio", "Portafolio", "Portfolio", "Portfolio", "Portfólio", "ポートフォリオ", "作品集"],
+    ["Galerie", "Gallery", "Galería", "Galerie", "Galleria", "Galeria", "ギャラリー", "画廊"],
+    ["Publications", "Posts", "Publicaciones", "Beiträge", "Post", "Publicações", "投稿", "发布"],
+    ["À propos", "About", "Acerca de", "Über mich", "Info", "Sobre", "プロフィール", "关于"],
+    ["Profil", "Profile", "Perfil", "Profil", "Profilo", "Perfil", "プロフィール", "个人资料"],
+    ["Aller au contenu principal", "Skip to main content", "Ir al contenido principal", "Zum Hauptinhalt springen", "Vai al contenuto principale", "Ir para o conteúdo principal", "メインコンテンツへ移動", "跳至主要内容"],
+    ["← Retour au portfolio", "← Back to portfolio", "← Volver al portafolio", "← Zurück zum Portfolio", "← Torna al portfolio", "← Voltar ao portfólio", "← ポートフォリオに戻る", "← 返回作品集"],
+
+    /* Hero & Stats */
+    ["Création & Jeux vidéo", "Creation & Video Games", "Creación y Videojuegos", "Kreativität & Videospiele", "Creazione e Videogiochi", "Criação e Jogos", "クリエイション＆ゲーム", "创作与游戏"],
+    ["Portfolio de Unjoueur001", "Unjoueur001's Portfolio", "Portafolio de Unjoueur001", "Portfolio von Unjoueur001", "Portfolio di Unjoueur001", "Portfólio de Unjoueur001", "Unjoueur001 のポートフォリオ", "Unjoueur001 的作品集"],
+    ["Bienvenue sur le portfolio de Unjoueur001 — merci d'être passé le découvrir !", "Welcome to Unjoueur001's portfolio — thanks for stopping by!", "Bienvenido al portafolio de Unjoueur001 — ¡gracias por visitarlo!", "Willkommen im Portfolio von Unjoueur001 — danke fürs Vorbeischauen!", "Benvenuto nel portfolio di Unjoueur001 — grazie per la visita!", "Bem-vindo ao portfólio de Unjoueur001 — obrigado por visitar!", "Unjoueur001 のポートフォリオへようこそ！見てくれてありがとう！", "欢迎来到 Unjoueur001 的作品集 — 感谢你的访问！"],
+    ["Explorer le portfolio", "Explore portfolio", "Explorar portafolio", "Portfolio entdecken", "Esplora portfolio", "Explorar portfólio", "ポートフォリオを見る", "探索作品集"],
+    ["Voir les publications", "View posts", "Ver publicaciones", "Beiträge ansehen", "Vedi i post", "Ver publicações", "投稿を見る", "查看发布"],
+    ["Pôles de projets", "Project areas", "Áreas de proyectos", "Projektbereiche", "Aree di progetto", "Áreas de projetos", "プロジェクト分野", "项目板块"],
+    ["Captures sélectionnées", "Selected shots", "Capturas seleccionadas", "Ausgewählte Screenshots", "Scatti selezionati", "Capturas selecionadas", "厳選スクリーンショット", "精选截图"],
+    ["% Indépendant", "% Independent", "% Independiente", "% Unabhängig", "% Indipendente", "% Independente", "% 個人制作", "% 独立制作"],
+
+    /* Section Projets */
+    ["Sélection", "Selection", "Selección", "Auswahl", "Selezione", "Seleção", "ピックアップ", "精选"],
+    ["Projets & Réalisations", "Projects & Creations", "Proyectos y Creaciones", "Projekte & Werke", "Progetti e Creazioni", "Projetos e Criações", "プロジェクト＆作品", "项目与作品"],
+    ["Un aperçu de mes travaux visuels, publications et créations en cours ou terminées.", "An overview of my visual work, posts, and ongoing or finished creations.", "Un vistazo a mis trabajos visuales, publicaciones y creaciones en curso o terminadas.", "Ein Überblick über meine visuellen Werke, Beiträge und laufenden oder fertigen Projekte.", "Una panoramica dei miei lavori visivi, post e creazioni in corso o completate.", "Uma visão geral dos meus trabalhos visuais, publicações e criações em andamento ou concluídas.", "ビジュアル作品、投稿、制作中および完成したクリエイションの紹介です。", "展示我的视觉作品、动态发布以及正在进行或已完成的创作。"],
+    ["Photographie in-game", "In-game photography", "Fotografía in-game", "In-Game-Fotografie", "Fotografia in-game", "Fotografia in-game", "ゲーム内写真", "游戏摄影"],
+    ["Galerie & Shaders", "Gallery & Shaders", "Galería y Shaders", "Galerie & Shader", "Galleria e Shader", "Galeria e Shaders", "ギャラリー＆シェーダー", "画廊与光影"],
+    ["Série de captures d'écran réalisées dans Minecraft et d'autres univers virtuels, mettant en valeur ce que je vois et ce qui me plaît dans les jeux vidéo : paysages, ennemis, PNJ, etc.", "A collection of screenshots taken in Minecraft and other virtual worlds, highlighting what I love in video games: landscapes, enemies, NPCs, and more.", "Serie de capturas tomadas en Minecraft y otros mundos virtuales, destacando lo que me gusta de los videojuegos: paisajes, enemigos, PNJ, etc.", "Eine Sammlung von Screenshots aus Minecraft und anderen virtuellen Welten: Landschaften, Gegner, NPCs und mehr.", "Raccolta di screenshot realizzati in Minecraft e altri mondi virtuali: paesaggi, nemici, PNG e altro.", "Série de capturas feitas no Minecraft e em outros mundos virtuais: paisagens, inimigos, NPCs e muito mais.", "Minecraftなどの仮想世界で撮影したスクリーンショット集。風景、敵、NPCなどゲームの魅力を切り取っています。", "在 Minecraft 和其他虚拟世界中拍摄的截图合集，展现我喜爱的游戏风景、敌人、NPC 等画面。"],
+    ["Découvrir la galerie →", "Explore gallery →", "Descubrir galería →", "Galerie entdecken →", "Scopri la galleria →", "Explorar galeria →", "ギャラリーを見る →", "浏览画廊 →"],
+    ["Publications & Ressources", "Posts & Resources", "Publicaciones y Recursos", "Beiträge & Ressourcen", "Post e Risorse", "Publicações e Recursos", "投稿＆リソース", "动态与资源"],
+    ["Espace Posts & Ressources", "Posts & Resources Hub", "Espacio de Posts y Recursos", "Beiträge & Ressourcen", "Area Post e Risorse", "Espaço de Posts e Recursos", "投稿＆リソース", "动态与资源区"],
+    ["Consultez mes publications officielles, captures, vidéos et fichiers à télécharger.", "Browse my official posts, screenshots, videos, and downloadable files.", "Consulta mis publicaciones oficiales, capturas, videos y archivos descargables.", "Entdecke meine offiziellen Beiträge, Screenshots, Videos und Downloads.", "Esplora i miei post ufficiali, screenshot, video e file scaricabili.", "Confira minhas publicações oficiais, capturas, vídeos e arquivos para baixar.", "公式投稿、スクリーンショット、動画、ダウンロード用ファイルをチェックできます。", "查看我的官方动态、截图、视频以及可供下载的文件。"],
+    ["Accéder aux posts →", "Go to posts →", "Ir a los posts →", "Zu den Beiträgen →", "Vai ai post →", "Acessar posts →", "投稿へ行く →", "进入动态 →"],
+    ["Projet secret", "Secret project", "Proyecto secreto", "Geheimprojekt", "Progetto segreto", "Projeto secreto", "秘密プロジェクト", "神秘项目"],
+    ["Chargement à 99 %…", "Loading 99%…", "Cargando al 99 %…", "Lädt bei 99 %…", "Caricamento al 99%…", "Carregando 99%…", "99% 読み込み中…", "加载至 99%…"],
+    ["Ce pôle de projet est presque terminé… depuis très longtemps. Promis, il arrive bientôt.", "This project has been almost finished… for a very long time. Promise, it's coming soon.", "Este proyecto está casi terminado… desde hace mucho tiempo. Prometido, llegará pronto.", "Dieses Projekt ist fast fertig… schon sehr lange. Versprochen, es kommt bald.", "Questo progetto è quasi finito… da molto tempo. Promesso, arriva presto.", "Este projeto está quase pronto… há muito tempo. Prometo que chega em breve.", "このプロジェクトはもうすぐ完成…のはずが長い間このままです。きっともうすぐ！", "这个项目很久以前就快完成了……保证很快推出。"],
+    ["Ne pas cliquer", "Do not click", "No hacer clic", "Nicht klicken", "Non cliccare", "Não clique", "クリック禁止", "请勿点击"],
+
+    /* Section À propos */
+    ["À propos de ce portfolio", "About this portfolio", "Acerca de este portafolio", "Über dieses Portfolio", "Informazioni su questo portfolio", "Sobre este portfólio", "このポートフォリオについて", "关于本作品集"],
+    ["Passionné par l'univers du jeu vidéo et la création numérique, je conçois ce portfolio pour rassembler mes captures d'écran artistiques, partager des fichiers utiles et documenter mes projets web.", "Passionate about video games and digital creation, I built this portfolio to gather my artistic screenshots, share useful files, and document my web projects.", "Apasionado por los videojuegos y la creación digital, diseño este portafolio para reunir mis capturas artísticas, compartir archivos útiles y documentar mis proyectos web.", "Aus Leidenschaft für Videospiele und digitale Kreation habe ich dieses Portfolio erstellt, um meine Screenshots zu sammeln, nützliche Dateien zu teilen und meine Webprojekte zu dokumentieren.", "Appassionato di videogiochi e creazione digitale, realizzo questo portfolio per raccogliere i miei screenshot artistici, condividere file utili e documentare i miei progetti web.", "Apaixonado por videogames e criação digital, criei este portfólio para reunir minhas capturas artísticas, compartilhar arquivos úteis e documentar meus projetos web.", "ビデオゲームとデジタル制作が大好きで、アートなスクリーンショットや便利なファイル、Webプロジェクトをまとめるためにこのポートフォリオを作りました。", "我热爱电子游戏与数字创作，建立这个作品集用来收藏我的艺术截图、分享实用文件并记录我的网页项目。"],
+    ["Photographie virtuelle", "Virtual photography", "Fotografía virtual", "Virtuelle Fotografie", "Fotografia virtuale", "Fotografia virtual", "バーチャル写真", "虚拟摄影"],
+    ["Shaders & Direction artistique", "Shaders & Art Direction", "Shaders y Dirección artística", "Shader & Art Direction", "Shader e Direzione artistica", "Shaders e Direção de arte", "シェーダー＆アートディレクション", "光影与美术指导"],
+    ["Partage de ressources", "Resource sharing", "Compartir recursos", "Ressourcen teilen", "Condivisione risorse", "Compartilhamento de recursos", "リソース共有", "资源分享"],
+
+    /* Galerie (projet1.html) */
+    ["Photographie in-game · 6 clichés", "In-game photography · 6 shots", "Fotografía in-game · 6 fotos", "In-Game-Fotografie · 6 Bilder", "Fotografia in-game · 6 scatti", "Fotografia in-game · 6 fotos", "ゲーム内写真 · 6作品", "游戏摄影 · 6 张精选"],
+    ["Sélection de captures d'écran réalisées en jeu, axées sur la lumière naturelle, les reflets et les ambiances atmosphériques. Cliquez sur une image pour l'ouvrir en plein écran.", "A selection of in-game screenshots focused on natural light, reflections, and atmospheric moods. Click any image to view it full screen.", "Selección de capturas tomadas en el juego, centradas en la luz natural, los reflejos y las atmósferas. Haz clic en una imagen para verla en pantalla completa.", "Auswahl an In-Game-Screenshots mit Fokus auf natürlichem Licht, Reflexionen und Atmosphäre. Klicke auf ein Bild für Vollbild.", "Selezione di screenshot di gioco incentrati su luce naturale, riflessi e atmosfera. Clicca su un'immagine per aprirla a schermo intero.", "Seleção de capturas focadas em luz natural, reflexos e atmosfera. Clique em uma imagem para abrir em tela cheia.", "自然光や反射、空気感にこだわったゲーム内スクリーンショット集です。画像をクリックすると全画面で開きます。", "精选游戏内截图，聚焦自然光线、倒影与氛围感。点击任意图片即可全屏查看。"],
+    ["Coucher de soleil à travers les nuages", "Sunset through the clouds", "Atardecer entre las nubes", "Sonnenuntergang durch die Wolken", "Tramonto tra le nuvole", "Pôr do sol entre as nuvens", "雲間からの夕日", "穿过云层的日落"],
+    ["Lumière dorée filtrant à travers la forêt", "Golden light filtering through the forest", "Luz dorada filtrándose por el bosque", "Goldenes Licht durch den Wald", "Luce dorata che filtra nel bosco", "Luz dourada filtrando pela floresta", "森を通り抜ける黄金の光", "穿透森林的金色光芒"],
+    ["Soleil bas sur un biome polaire", "Low sun over a polar biome", "Sol bajo sobre un bioma polar", "Tiefe Sonne über einem Polarbiom", "Sole basso su un bioma polare", "Sol baixo sobre um bioma polar", "極地バイオームの低い太陽", "极地群系上的低垂太阳"],
+    ["Clair de lune au-dessus de l'océan", "Moonlight over the ocean", "Luz de luna sobre el océano", "Mondlicht über dem Ozean", "Chiaro di luna sull'oceano", "Luar sobre o oceano", "海の上の月明かり", "海面上的月光"],
+    ["Plaines baignées par les rayons du matin", "Plains bathed in morning sunbeams", "Llanuras bañadas por los rayos de la mañana", "Ebenen im Morgenlicht", "Pianure illuminate dai raggi del mattino", "Planícies banhadas pelos raios da manhã", "朝日に照らされた草原", "沐浴在晨光中的平原"],
+    ["La lune à l'horizon sous un ciel nuageux", "The moon on the horizon under a cloudy sky", "La luna en el horizonte bajo un cielo nublado", "Der Mond am Horizont unter bewölktem Himmel", "La luna all'orizzonte sotto un cielo nuvoloso", "A lua no horizonte sob um céu nublado", "曇り空の地平線に浮かぶ月", "多云天空下地平线上的月亮"],
+
+    /* Publications (projet2.html) */
+    ["Journal de bord", "Devlog", "Diario", "Tagebuch", "Diario", "Diário", "開発日誌", "日志"],
+    ["Mes publications", "My posts", "Mis publicaciones", "Meine Beiträge", "I miei post", "Minhas publicações", "投稿一覧", "我的发布"],
+    ["Fil des publications", "Posts feed", "Publicaciones", "Beitrags-Feed", "Feed dei post", "Feed de publicações", "投稿フィード", "动态列表"],
+    ["Publier un nouveau post", "Publish a new post", "Publicar nuevo post", "Neuen Beitrag veröffentlichen", "Pubblica un nuovo post", "Publicar novo post", "新しい投稿を作成", "发布新动态"],
+    ["Publier le post →", "Publish post →", "Publicar →", "Beitrag veröffentlichen →", "Pubblica post →", "Publicar post →", "投稿を公開 →", "发布动态 →"],
+    ["Aucune publication pour le moment.", "No posts yet.", "No hay publicaciones por ahora.", "Noch keine Beiträge.", "Nessun post al momento.", "Nenhuma publicação por enquanto.", "まだ投稿はありません。", "暂时还没有动态。"],
+
+    /* Décor, Chat, Crédits & Saisons */
+    ["Cliquez sur une carte pour explorer.", "Click a card to explore.", "Haz clic en una tarjeta para explorar.", "Klicke auf eine Karte zum Entdecken.", "Clicca su una scheda per esplorare.", "Clique em um cartão para explorar.", "カードをクリックして探索しよう。", "点击卡片开始探索。"],
+    ["Maison du chat", "Cat's house", "Casa del gato", "Katzenhaus", "Casa del gatto", "Casa do gato", "ネコの家", "小猫小屋"],
+    ["VISITES", "VISITS", "VISITAS", "BESUCHE", "VISITE", "VISITAS", "訪問数", "访问量"],
+    ["compteur global", "global counter", "contador global", "Gesamtzähler", "contatore globale", "contador global", "合計カウンター", "总访问计数"],
+    ["global · en direct", "global · live", "global · en vivo", "global · live", "globale · live", "global · ao vivo", "グローバル・リアルタイム", "全球 · 实时"],
+    ["Boîte à conseils", "Suggestion box", "Buzón de ideas", "Ideenbox", "Casella consigli", "Caixa de ideias", "目安箱", "建议箱"],
+    ["Crédits & Mentions", "Credits & Info", "Créditos", "Credits & Hinweise", "Crediti", "Créditos", "クレジット", "致谢与说明"],
+    ["Créateur du site", "Site creator", "Creador del sitio", "Ersteller", "Creatore del sito", "Criador do site", "サイト制作者", "网站作者"],
+    ["Aide au code", "Coding help", "Ayuda de código", "Code-Hilfe", "Aiuto al codice", "Ajuda no código", "コード支援", "代码协助"],
+    ["Aide à ranger les fichiers", "File organization help", "Ayuda para ordenar archivos", "Hilfe beim Sortieren", "Aiuto nell'organizzazione", "Ajuda para organizar arquivos", "ファイル整理支援", "文件整理协助"],
+    ["Mascotte interactive", "Interactive mascot", "Mascota interactiva", "Interaktives Maskottchen", "Mascotte interattiva", "Mascote interativo", "インタラクティブ・マスコット", "互动吉祥物"],
+    ["Mon GitHub", "My GitHub", "Mi GitHub", "Mein GitHub", "Il mio GitHub", "Meu GitHub", "自分の GitHub", "我的 GitHub"],
+    ["Fichiers du site", "Site source files", "Archivos del sitio", "Quellcode", "File del sito", "Arquivos do site", "サイトのソース", "网站源码"],
+    ["Version actuelle : V°7", "Current version: V°7", "Versión actual: V°7", "Aktuelle Version: V°7", "Versione attuale: V°7", "Versão atual: V°7", "現在のバージョン：V°7", "当前版本：V°7"],
+    ["Période :", "Season:", "Estación:", "Jahreszeit:", "Stagione:", "Estação:", "季節：", "季节："],
+    ["❄️ Hiver (Noël)", "❄️ Winter (Christmas)", "❄️ Invierno (Navidad)", "❄️ Winter (Weihnachten)", "❄️ Inverno (Natale)", "❄️ Inverno (Natal)", "❄️ 冬（クリスマス）", "❄️ 冬季（圣诞）"],
+    ["🌸 Printemps", "🌸 Spring", "🌸 Primavera", "🌸 Frühling", "🌸 Primavera", "🌸 Primavera", "🌸 春", "🌸 春季"],
+    ["☀️ Été", "☀️ Summer", "☀️ Verano", "☀️ Sommer", "☀️ Estate", "☀️ Verão", "☀️ 夏", "☀️ 夏季"],
+    ["🍂 Automne", "🍂 Autumn", "🍂 Otoño", "🍂 Herbst", "🍂 Autunno", "🍂 Outono", "🍂 秋", "🍂 秋季"],
+
+    /* Boîte à conseils Privé / Public */
+    ["🔒 Privé (seul Unjoueur001 lit)", "🔒 Private (only Unjoueur001 reads)", "🔒 Privado (solo Unjoueur001 lee)", "🔒 Privat (nur Unjoueur001 liest)", "🔒 Privato (legge solo Unjoueur001)", "🔒 Privado (só Unjoueur001 lê)", "🔒 非公開（Unjoueur001 のみ閲覧）", "🔒 私密（仅 Unjoueur001 可见）"],
+    ["🌐 Public (GitHub)", "🌐 Public (GitHub)", "🌐 Público (GitHub)", "🌐 Öffentlich (GitHub)", "🌐 Pubblico (GitHub)", "🌐 Público (GitHub)", "🌐 公開（GitHub）", "🌐 公开（GitHub）"],
+    ["Envoyer en privé →", "Send privately →", "Enviar en privado →", "Privat senden →", "Invia in privato →", "Enviar em privado →", "非公開で送信 →", "私密发送 →"],
+    ["Ouvrir une issue GitHub ↗", "Open a GitHub issue ↗", "Abrir un issue en GitHub ↗", "GitHub-Issue öffnen ↗", "Apri una issue GitHub ↗", "Abrir issue no GitHub ↗", "GitHub Issue を開く ↗", "打开 GitHub Issue ↗"],
+
+    /* Notifications */
+    ["Notifications", "Notifications", "Notificaciones", "Benachrichtigungen", "Notifiche", "Notificações", "お知らせ", "通知"],
+    ["Activer les alertes", "Enable browser alerts", "Activar alertas", "Alerts aktivieren", "Attiva avvisi", "Ativar alertas", "通知をオンにする", "开启浏览器通知"],
+    ["Alertes activées ✓", "Alerts enabled ✓", "Alertas activadas ✓", "Alerts aktiv ✓", "Avvisi attivi ✓", "Alertas ativos ✓", "通知オン ✓", "通知已开启 ✓"],
+    ["Alertes bloquées", "Alerts blocked", "Alertas bloqueadas", "Alerts blockiert", "Avvisi bloccati", "Alertas bloqueados", "通知ブロック中", "通知已屏蔽"],
+    ["Aucune notification pour le moment.", "No notifications yet.", "No hay notificaciones por ahora.", "Noch keine Benachrichtigungen.", "Nessuna notifica al momento.", "Nenhuma notificação por enquanto.", "お知らせはまだありません。", "暂时没有通知。"],
+    ["Envoyer une notification", "Send a notification", "Enviar notificación", "Benachrichtigung senden", "Invia notifica", "Enviar notificação", "お知らせを送信", "发送通知"],
+    ["Modifier la notification", "Edit notification", "Editar notificación", "Benachrichtigung bearbeiten", "Modifica notifica", "Editar notificação", "お知らせを編集", "编辑通知"],
+    ["Enregistrer", "Save", "Guardar", "Speichern", "Salva", "Salvar", "保存", "保存"],
+    ["Annuler", "Cancel", "Cancelar", "Abbrechen", "Annulla", "Cancelar", "キャンセル", "取消"],
+    ["Modifier", "Edit", "Editar", "Bearbeiten", "Modifica", "Editar", "編集", "编辑"],
+    ["Supprimer", "Delete", "Eliminar", "Löschen", "Elimina", "Excluir", "削除", "删除"],
+    ["Fermer", "Close", "Cerrar", "Schließen", "Chiudi", "Fechar", "閉じる", "关闭"],
+    ["Ouvrir le lien ↗", "Open link ↗", "Abrir enlace ↗", "Link öffnen ↗", "Apri link ↗", "Abrir link ↗", "リンクを開く ↗", "打开链接 ↗"]
+  ];
+
+  const DICT = { en: {}, es: {}, de: {}, it: {}, pt: {}, ja: {}, zh: {} };
+  const TARGET_ORDER = ["en", "es", "de", "it", "pt", "ja", "zh"];
+  const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+  ROWS.forEach((row) => {
+    const key = norm(row[0]);
+    TARGET_ORDER.forEach((lang, idx) => {
+      if (row[idx + 1]) DICT[lang][key] = row[idx + 1];
+    });
+  });
+
+  const DAY_NIGHT_WORDS = {
+    en: { Jour: "Day", Nuit: "Night" },
+    es: { Jour: "Día", Nuit: "Noche" },
+    de: { Jour: "Tag", Nuit: "Nacht" },
+    it: { Jour: "Giorno", Nuit: "Notte" },
+    pt: { Jour: "Dia", Nuit: "Noite" },
+    ja: { Jour: "昼", Nuit: "夜" },
+    zh: { Jour: "白天", Nuit: "夜晚" }
   };
 
   let currentLang = IS_BOT ? "fr" : detectLanguage();
   const originalTexts = new WeakMap();
 
   const tr = (frText) => {
-    if (currentLang === "fr") return frText;
-    return DICT[currentLang]?.[frText] || frText;
+    const key = norm(frText);
+    if (!key || currentLang === "fr") return frText;
+    const exact = DICT[currentLang]?.[key];
+    if (exact) return exact;
+
+    /* Traduction dynamique du badge "Jour · 14h58" / "Nuit · 22h10" */
+    const dn = DAY_NIGHT_WORDS[currentLang];
+    if (dn && /^(☀️|🌙)?\s*(Jour|Nuit)\s*·/.test(key)) {
+      return key.replace("Jour", dn.Jour).replace("Nuit", dn.Nuit);
+    }
+    return frText;
   };
 
   const TRANSLATABLE_SELECTORS = [
     ".skip-link",
     ".nav-links a",
+    ".nav-auth-label",
+    "#cycle-badge",
     ".hero-badge",
     ".hero h1",
     ".hero-subtitle",
@@ -367,37 +220,63 @@
     ".stat span",
     ".section-tag",
     ".section-header h2",
+    ".section-header p",
     ".projet-card .etiquette",
     ".projet-card h3",
+    ".projet-card p",
     ".projet-card .btn",
+    ".apropos-texte h2",
+    ".apropos-texte p",
+    ".competences li",
+    ".btn-retour",
     ".page-header h1",
+    ".page-header p",
+    ".item-galerie figcaption",
     ".feed-header h2",
+    ".chat-bulle",
     ".cabane-etiquette",
     ".panneau-titre",
     ".panneau-pied",
     ".boite-etiquette",
     ".credits h2",
     ".credits li > span",
+    ".version-site",
     ".saison-label",
     ".saison-btn",
+    "#courrier-titre",
+    ".courrier-tab",
+    ".courrier-actions button",
+    ".courrier-actions a",
     "#studio-titre",
     "#studio-submit",
     "[data-i18n]"
   ].join(", ");
 
+  let applyingLang = false;
   const applyLanguage = (lang) => {
     currentLang = SUPPORTED_LANGS.includes(lang) ? lang : "fr";
     document.documentElement.lang = currentLang;
+    applyingLang = true;
 
-    document.querySelectorAll(TRANSLATABLE_SELECTORS).forEach((node) => {
-      if (!originalTexts.has(node)) {
-        const key = node.dataset.i18n || node.textContent.trim();
-        originalTexts.set(node, key);
-      }
-      const base = originalTexts.get(node);
-      if (!base) return;
-      node.textContent = tr(base);
-    });
+    try {
+      document.querySelectorAll(TRANSLATABLE_SELECTORS).forEach((node) => {
+        if (node.children.length > 0 && !node.dataset.i18n) return;
+        const currentNorm = norm(node.textContent);
+        if (!originalTexts.has(node)) {
+          const key = node.dataset.i18n || currentNorm;
+          originalTexts.set(node, key);
+        } else if (DICT.en[currentNorm] || /^(☀️|🌙)?\s*(Jour|Nuit)\s*·/.test(currentNorm)) {
+          /* Un script dynamique (chat, horloge, compteur) a mis à jour le texte français */
+          originalTexts.set(node, currentNorm);
+        }
+        const base = originalTexts.get(node);
+        if (!base) return;
+        const translated = tr(base);
+        if (node.textContent !== translated) node.textContent = translated;
+      });
+    } finally {
+      applyingLang = false;
+    }
   };
 
   /* ========================================================================
@@ -942,6 +821,15 @@
 
   if (!IS_BOT) {
     applyLanguage(currentLang);
+    /* Traduit aussi les éléments ajoutés après chargement (Profil, Jour/Nuit, bulle du chat, compteur) */
+    let moTimer = 0;
+    const mo = new MutationObserver(() => {
+      if (applyingLang || currentLang === "fr") return;
+      clearTimeout(moTimer);
+      moTimer = setTimeout(() => applyLanguage(currentLang), 120);
+    });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+
     syncPermissionButton();
     syncAdminForm(getCurrentUser());
     fetchNotifications(true);
