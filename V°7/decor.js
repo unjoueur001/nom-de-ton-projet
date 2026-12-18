@@ -1211,21 +1211,21 @@
       const rC = cabaneEl.getBoundingClientRect();
       const rD = arbreD.getBoundingClientRect();
       const estSapin = saison === "hiver";
-      const yArbreRatio = estSapin ? 0.56 : 0.36;
+      const yArbreRatio = estSapin ? 0.52 : 0.36;
       return [
         {
-          x1: toX(rG.left + rG.width * (estSapin ? 0.62 : 0.55)),
+          x1: toX(rG.left + rG.width * 0.50),
           y1: toY(rG.top + rG.height * yArbreRatio),
-          x2: toX(rC.left + rC.width * 0.16),
-          y2: toY(rC.top + rC.height * 0.25),
-          sag: 5
+          x2: toX(rC.left + rC.width * 0.22),
+          y2: toY(rC.top + rC.height * 0.22),
+          sag: 4
         },
         {
-          x1: toX(rC.left + rC.width * 0.84),
-          y1: toY(rC.top + rC.height * 0.25),
-          x2: toX(rD.left + rD.width * (estSapin ? 0.48 : 0.45)),
+          x1: toX(rC.left + rC.width * 0.78),
+          y1: toY(rC.top + rC.height * 0.22),
+          x2: toX(rD.left + rD.width * 0.50),
           y2: toY(rD.top + rD.height * yArbreRatio),
-          sag: 5
+          sag: 4
         }
       ];
     };
@@ -1240,9 +1240,6 @@
     const tracerFils = () => {
       g.fillStyle = "rgba(38, 26, 16, 0.85)";
       spans.forEach((sp) => {
-        /* Petits nœuds d'attache sur les arbres & la cabane */
-        g.fillRect(sp.x1 - 1, sp.y1 - 1, 3, 3);
-        g.fillRect(sp.x2 - 1, sp.y2 - 1, 3, 3);
         for (let x = sp.x1; x <= sp.x2; x += 1) {
           g.fillRect(x, ySurFil(sp, x), 1, 1);
         }
