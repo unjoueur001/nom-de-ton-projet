@@ -1355,3 +1355,116 @@ html.auth-locked body > *:not(#auth-overlay) {
 }
 .status-choice:hover { border-color: #2d9d62; }
 .status-choice.active { border-color: #17663e; background: #e6f4ec; font-weight: 700; }
+
+/* ===== Studio créateur de publications (réservé à Unjoueur001) ===== */
+.admin-studio {
+  margin-bottom: 30px;
+  padding: 24px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #16241d;
+  border: 2px solid #2d9d62;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+}
+.admin-studio[hidden] { display: none !important; }
+.studio-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e3f5ea;
+  color: #135232;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.studio-head h2 { margin: 0 0 14px; font-size: 1.3rem; color: #13422a; }
+.studio-form { display: grid; gap: 14px; }
+.studio-row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.studio-form select, .studio-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd8d0;
+  border-radius: 9px;
+  background: #fff;
+  color: #11231a;
+  font: inherit;
+  font-size: 0.94rem;
+}
+.studio-form textarea { resize: vertical; min-height: 92px; }
+.studio-pickers { display: flex; flex-wrap: wrap; gap: 10px; }
+.studio-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1.5px dashed #2d9d62;
+  border-radius: 10px;
+  background: #f3faf6;
+  color: #13422a;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s, transform 0.12s;
+}
+.studio-pick-btn:hover { background: #e3f5ea; transform: translateY(-1px); }
+
+.studio-link-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; }
+.studio-link-row input {
+  padding: 8px 10px;
+  border: 1px solid #cbd8d0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.86rem;
+}
+.studio-add-link {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #e6f4ec;
+  color: #13422a;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.studio-add-link:hover { background: #d1ecdc; }
+
+.studio-queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.studio-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f2f7f4;
+  font-size: 0.84rem;
+}
+.studio-queue-name { overflow-wrap: anywhere; color: #1b3327; font-weight: 600; }
+.studio-queue-rm {
+  border: 0; background: #fbe4e4; color: #b42318;
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-weight: 700; flex-shrink: 0;
+}
+.studio-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.studio-status { margin: 0; font-size: 0.86rem; font-weight: 600; color: #16794b; }
+.studio-status[data-error="true"] { color: #c02626; }
+
+/* Vidéos et dossiers dans le fil de publications */
+.post-heading-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.post-videos { display: grid; gap: 12px; margin-top: 14px; }
+.post-video-wrap { display: grid; gap: 5px; }
+.post-video { width: 100%; max-height: 420px; border-radius: 10px; background: #0b1611; }
+.post-video-name { font-size: 0.82rem; color: var(--texte-doux); font-weight: 600; }
+.post-folder {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d5e0d8;
+  border-radius: 10px;
+  background: #f5faf6;
+}
+.post-folder-title { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--vert-fonce); }
+.post-folder-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+@media (max-width: 680px) {
+  .studio-row, .studio-link-row { grid-template-columns: 1fr; }
+}

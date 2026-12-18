@@ -409,6 +409,11 @@
     profileDlg.showModal();
   };
 
+  const emitAuthChange = (user) => {
+    window.PORTFOLIO_USER = user || null;
+    document.dispatchEvent(new CustomEvent("auth:change", { detail: { user: user || null } }));
+  };
+
   const unlockSite = (user) => {
     currentUser = user;
     setCachedUser(user);
@@ -419,6 +424,7 @@
     ensureNavProfileButton();
     applyStatusDots(effectiveStatus);
     resetAfkTimer();
+    emitAuthChange(user);
   };
 
   const lockSite = () => {
@@ -430,6 +436,7 @@
     document.documentElement.classList.add("auth-locked");
     overlay.hidden = false;
     loadChallenge();
+    emitAuthChange(null);
   };
 
   const loadChallenge = async () => {
@@ -643,6 +650,7 @@
         const data = await apiFetch("/api/auth/profile", { method: "PATCH", body: JSON.stringify(body) });
         currentUser = data.user;
         setCachedUser(currentUser);
+        emitAuthChange(currentUser);
         profileAvatarValue = null;
         renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser.avatar, currentUser.username);
         profileDlg.querySelector("#profil-name-big").textContent = currentUser.username;

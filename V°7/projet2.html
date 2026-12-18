@@ -19,12 +19,12 @@
   <meta property="og:description" content="Publications de Unjoueur001 : captures Minecraft, fichiers à partager et nouveautés du portfolio.">
   <link rel="canonical" href="https://unjoueur001.github.io/nom-de-ton-projet/projet2.html">
   <title>Publications et ressources – Unjoueur001</title>
-  <link rel="stylesheet" href="style.css?v=16">
-  <script src="auth.js?v=16" defer></script>
-  <script src="script.js?v=16" defer></script>
-  <script src="chat.js?v=16" defer></script>
-  <script src="decor.js?v=16" defer></script>
-  <script src="projet2.js?v=16" defer></script>
+  <link rel="stylesheet" href="style.css?v=17">
+  <script src="auth.js?v=17" defer></script>
+  <script src="script.js?v=17" defer></script>
+  <script src="chat.js?v=17" defer></script>
+  <script src="decor.js?v=17" defer></script>
+  <script src="projet2.js?v=17" defer></script>
   <meta property="og:url" content="https://unjoueur001.github.io/nom-de-ton-projet/projet2.html">
   <meta property="og:site_name" content="Portfolio de Unjoueur001">
   <meta property="og:image" content="https://unjoueur001.github.io/nom-de-ton-projet/og-image.png">
@@ -61,8 +61,70 @@
     <header class="page-header posts-top">
       <span class="section-tag">Journal de bord</span>
       <h1>Mes publications</h1>
-      <p>Publications officielles gérées directement depuis le fichier <code>data/publications.json</code> du dépôt GitHub.</p>
+      <p>Actualités, captures, vidéos, fichiers et ressources publiés par <strong>Unjoueur001</strong>.</p>
     </header>
+
+    <!-- Interface spéciale de publication réservée au compte Unjoueur001 -->
+    <section id="admin-studio" class="admin-studio" aria-labelledby="studio-titre" hidden>
+      <div class="studio-head">
+        <div>
+          <span class="studio-badge">✦ Mode Créateur · Unjoueur001</span>
+          <h2 id="studio-titre">Publier un nouveau post</h2>
+        </div>
+      </div>
+
+      <form id="post-form" class="studio-form">
+        <div class="studio-row">
+          <div class="auth-field">
+            <label for="post-title">Titre du post</label>
+            <input id="post-title" type="text" maxlength="160" required placeholder="Ex: Nouveau shader hiver + pack de ressources">
+          </div>
+          <div class="auth-field">
+            <label for="post-category">Catégorie</label>
+            <select id="post-category">
+              <option value="Publication">Publication</option>
+              <option value="Shaders & Captures">Shaders &amp; Captures</option>
+              <option value="Vidéo">Vidéo</option>
+              <option value="Fichiers & Dossier">Fichiers &amp; Dossier</option>
+              <option value="Mise à jour">Mise à jour</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label for="post-description">Description</label>
+          <textarea id="post-description" rows="4" maxlength="5000" placeholder="Décris ta publication, tes créations, ce que contient le dossier ou les fichiers..."></textarea>
+        </div>
+
+        <div class="studio-pickers">
+          <label class="studio-pick-btn">
+            <input id="pick-media" type="file" accept="image/*,video/*" multiple hidden>
+            🖼️ Images / Vidéos
+          </label>
+          <label class="studio-pick-btn">
+            <input id="pick-files" type="file" multiple hidden>
+            📎 Fichiers
+          </label>
+          <label class="studio-pick-btn">
+            <input id="pick-folder" type="file" webkitdirectory directory multiple hidden>
+            📁 Dossier complet
+          </label>
+        </div>
+
+        <div class="studio-link-row">
+          <input id="post-link-label" type="text" placeholder="Nom du lien (optionnel)">
+          <input id="post-link-url" type="url" placeholder="https://... (optionnel)">
+          <button type="button" id="add-link-btn" class="studio-add-link">+ Lien</button>
+        </div>
+
+        <ul id="studio-queue" class="studio-queue" aria-live="polite"></ul>
+
+        <div class="studio-footer">
+          <p id="studio-status" class="studio-status" role="status" aria-live="polite"></p>
+          <button type="submit" id="studio-submit" class="btn btn-primary">Publier le post →</button>
+        </div>
+      </form>
+    </section>
 
     <section class="espace-bloc" aria-labelledby="mes-pub-titre">
       <div class="feed-header">

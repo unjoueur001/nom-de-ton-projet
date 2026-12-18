@@ -29,6 +29,9 @@ PASSWORD_PEPPER = os.environ.get("PASSWORD_PEPPER", "portfolio-unjoueur001-peppe
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,24}$")
 MAX_AVATAR_LEN = 450_000  # ~300 KB en data URI base64
+ADMIN_USERNAME = "unjoueur001"
+MAX_POST_ATTACHMENTS = 30
+MAX_POST_PAYLOAD_BYTES = 14_000_000  # ~10 Mo binaires encodés en base64
 VALID_PRESETS = {"preset:letter", "preset:pierre", "preset:chat"}
 VALID_STATUSES = {"online", "afk", "dnd", "offline"}
 
@@ -141,6 +144,19 @@ def init_db() -> None:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS posts (
+                    id SERIAL PRIMARY KEY,
+                    author TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    category TEXT NOT NULL DEFAULT 'Publication',
+                    description TEXT NOT NULL DEFAULT '',
+                    attachments_json TEXT NOT NULL DEFAULT '[]',
+                    created_at BIGINT NOT NULL
+                )
+                """
+            )
         else:
             conn.execute(
                 """
@@ -177,6 +193,19 @@ def init_db() -> None:
                     created_at INTEGER NOT NULL,
                     expires_at INTEGER NOT NULL,
                     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS posts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    author TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    category TEXT NOT NULL DEFAULT 'Publication',
+                    description TEXT NOT NULL DEFAULT '',
+                    attachments_json TEXT NOT NULL DEFAULT '[]',
+                    created_at INTEGER NOT NULL
                 )
                 """
             )
@@ -377,6 +406,50 @@ class StatusBody(BaseModel):
     status: str
 
 
+class PostAttachment(BaseModel):
+    kind: str  # "image" | "video" | "file" | "folder" | "link"
+    name: str
+    mime: Optional[str] = ""
+    size: Optional[int] = 0
+    folder: Optional[str] = ""
+    data: Optional[str] = ""
+    url: Optional[str] = ""
+
+
+class CreatePostBody(BaseModel):
+    title: str
+    category: Optional[str] = "Publication"
+    description: Optional[str] = ""
+    attachments: list[PostAttachment] = []
+
+
+def require_admin_user(user: dict = Depends(get_current_user)) -> dict:
+    if (user.get("username") or "").lower() != ADMIN_USERNAME:
+        raise HTTPException(
+            status_code=403,
+            detail="Seul le compte Unjoueur001 peut publier ou supprimer des posts.",
+        )
+    return user
+
+
+def serialize_post(row: dict) -> dict:
+    try:
+        attachments = json.loads(row.get("attachments_json") or "[]")
+        if not isinstance(attachments, list):
+            attachments = []
+    except Exception:
+        attachments = []
+    return {
+        "id": row["id"],
+        "author": row["author"],
+        "title": row["title"],
+        "category": row["category"],
+        "description": row["description"],
+        "attachments": attachments,
+        "created_at": row["created_at"],
+    }
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
@@ -533,6 +606,7 @@ def record_user_visit(user: dict = Depends(get_current_user)) -> dict:
     return {"user": user_payload(updated)}
 
 
+
 @app.patch("/api/auth/status")
 def update_status(body: StatusBody, user: dict = Depends(get_current_user)) -> dict:
     new_status = validate_status(body.status)
@@ -540,6 +614,7 @@ def update_status(body: StatusBody, user: dict = Depends(get_current_user)) -> d
         db_execute(conn, "UPDATE users SET status = ? WHERE id = ?", (new_status, user["id"]))
         updated = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
     return {"user": user_payload(updated)}
+
 
 
 @app.patch("/api/auth/profile")
@@ -588,3 +663,82 @@ def update_profile(
         updated = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
 
     return {"user": user_payload(updated)}
+
+
+@app.get("/api/posts")
+def list_posts() -> dict:
+    with get_db() as conn:
+        rows = db_fetchall(conn, "SELECT * FROM posts ORDER BY created_at DESC, id DESC")
+    return {"posts": [serialize_post(r) for r in rows]}
+
+
+@app.post("/api/posts")
+def create_post(body: CreatePostBody, user: dict = Depends(require_admin_user)) -> dict:
+    title = body.title.strip()
+    if not title or len(title) > 160:
+        raise HTTPException(status_code=400, detail="Le titre doit contenir entre 1 et 160 caractères.")
+    category = (body.category or "Publication").strip()[:48] or "Publication"
+    description = (body.description or "").strip()[:5000]
+
+    if len(body.attachments) > MAX_POST_ATTACHMENTS:
+        raise HTTPException(
+            status_code=400, detail=f"Maximum {MAX_POST_ATTACHMENTS} fichiers/médias par publication."
+        )
+
+    cleaned: list[dict] = []
+    total_size = 0
+    for att in body.attachments:
+        kind = att.kind if att.kind in {"image", "video", "file", "folder", "link"} else "file"
+        name = (att.name or "fichier").strip()[:180]
+        data = att.data or ""
+        url = (att.url or "").strip()[:500]
+        if url and not (url.startswith("http://") or url.startswith("https://")):
+            raise HTTPException(status_code=400, detail="Les liens doivent commencer par http:// ou https://.")
+        total_size += len(data)
+        if total_size > MAX_POST_PAYLOAD_BYTES:
+            raise HTTPException(
+                status_code=413, detail="Taille totale des fichiers trop grande (10 Mo max par post)."
+            )
+        cleaned.append(
+            {
+                "kind": kind,
+                "name": name,
+                "mime": (att.mime or "")[:100],
+                "size": int(att.size or 0),
+                "folder": (att.folder or "").strip()[:180],
+                "data": data,
+                "url": url,
+            }
+        )
+
+    now = int(time.time())
+    attachments_json = json.dumps(cleaned, ensure_ascii=False)
+
+    with get_db() as conn:
+        if USE_PG:
+            inserted = db_fetchone(
+                conn,
+                "INSERT INTO posts (author, title, category, description, attachments_json, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+                (user["username"], title, category, description, attachments_json, now),
+            )
+            post_id = inserted["id"]
+        else:
+            cur = db_execute(
+                conn,
+                "INSERT INTO posts (author, title, category, description, attachments_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (user["username"], title, category, description, attachments_json, now),
+            )
+            post_id = cur.lastrowid
+        row = db_fetchone(conn, "SELECT * FROM posts WHERE id = ?", (post_id,))
+
+    return {"post": serialize_post(row)}
+
+
+@app.delete("/api/posts/{post_id}")
+def delete_post(post_id: int, _user: dict = Depends(require_admin_user)) -> dict[str, bool]:
+    with get_db() as conn:
+        existing = db_fetchone(conn, "SELECT id FROM posts WHERE id = ?", (post_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Publication introuvable.")
+        db_execute(conn, "DELETE FROM posts WHERE id = ?", (post_id,))
+    return {"ok": True}
