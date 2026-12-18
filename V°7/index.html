@@ -9,7 +9,11 @@
   <meta name="theme-color" content="#13422a">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="dns-prefetch" href="https://portfolio-visits-api.onrender.com">
   <link rel="preconnect" href="https://portfolio-visits-api.onrender.com" crossorigin>
+  <link rel="preload" as="image" href="hiver.jpg" fetchpriority="high">
+  <link rel="alternate" hreflang="fr" href="https://unjoueur001.github.io/nom-de-ton-projet/">
+  <link rel="alternate" hreflang="x-default" href="https://unjoueur001.github.io/nom-de-ton-projet/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Unjoueur001 – Captures Minecraft avec shaders | Portfolio">
@@ -19,17 +23,20 @@
   <meta name="twitter:description" content="Portfolio de Unjoueur001 : captures d’écran Minecraft avec shaders, galerie, publications et mascotte interactive.">
   <link rel="canonical" href="https://unjoueur001.github.io/nom-de-ton-projet/">
   <title>Unjoueur001 – Captures Minecraft avec shaders | Portfolio</title>
-  <link rel="stylesheet" href="style.css?v=15">
-  <script src="auth.js?v=15" defer></script>
-  <script src="script.js?v=15" defer></script>
-  <script src="chat.js?v=15" defer></script>
-  <script src="decor.js?v=15" defer></script>
+  <link rel="stylesheet" href="style.css?v=16">
+  <script src="auth.js?v=16" defer></script>
+  <script src="script.js?v=16" defer></script>
+  <script src="chat.js?v=16" defer></script>
+  <script src="decor.js?v=16" defer></script>
   <meta property="og:url" content="https://unjoueur001.github.io/nom-de-ton-projet/">
   <meta property="og:site_name" content="Portfolio de Unjoueur001">
-  <meta property="og:image" content="https://unjoueur001.github.io/nom-de-ton-projet/og-image.jpg">
+  <meta property="og:image" content="https://unjoueur001.github.io/nom-de-ton-projet/og-image.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://unjoueur001.github.io/nom-de-ton-projet/og-image.png">
+  <meta name="twitter:image:alt" content="Aperçu du portfolio de Unjoueur001 avec captures Minecraft et shaders">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://unjoueur001.github.io/nom-de-ton-projet/#website","name":"Portfolio de Unjoueur001","url":"https://unjoueur001.github.io/nom-de-ton-projet/","inLanguage":"fr-FR","description":"Portfolio de Unjoueur001 : captures d’écran Minecraft avec shaders (couchers de soleil, biomes enneigés, clairs de lune), projets et publications.","author":{"@id":"https://unjoueur001.github.io/nom-de-ton-projet/#person"}},{"@type":"Person","@id":"https://unjoueur001.github.io/nom-de-ton-projet/#person","name":"Unjoueur001","url":"https://unjoueur001.github.io/nom-de-ton-projet/","sameAs":["https://github.com/unjoueur001/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Portfolio","item":"https://unjoueur001.github.io/nom-de-ton-projet/"}]}]}</script>
@@ -165,7 +172,7 @@
 
       <div class="pierre-bloc" id="pierre-zone">
         <button type="button" id="pierre-btn" class="pierre-btn" aria-label="Parler à Pierre, le caillou fontaine animé qui change selon la saison">
-          <img id="pierre-gif" class="pierre-gif" src="pierre-hiver.gif" alt="Pierre le caillou fontaine en hiver avec son eau gelée" width="96" height="96" decoding="async">
+          <img id="pierre-gif" class="pierre-gif" src="pierre-hiver.gif" alt="Pierre le caillou fontaine en hiver avec son eau gelée" width="96" height="96" loading="lazy" decoding="async">
         </button>
         <div id="bulle-pierre" class="bulle-pierre" role="status" aria-live="polite"></div>
         <span class="pierre-etiquette" aria-hidden="true">Pierre</span>

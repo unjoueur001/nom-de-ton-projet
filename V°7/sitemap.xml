@@ -1,20 +1,53 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://unjoueur001.github.io/nom-de-ton-projet/</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/og-image.png</image:loc>
+      <image:title>Portfolio de Unjoueur001 – Captures Minecraft avec shaders</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/hiver.jpg</image:loc>
+      <image:title>Biome polaire enneigé avec ours polaires dans Minecraft</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://unjoueur001.github.io/nom-de-ton-projet/projet1.html</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/2026-12-08_18.05.18.webp</image:loc>
+      <image:title>Coucher de soleil à travers les nuages</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/2026-12-08_18.38.12.webp</image:loc>
+      <image:title>Lumière dorée filtrant à travers la forêt</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/2026-12-08_18.40.07.webp</image:loc>
+      <image:title>Soleil bas sur un biome polaire</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/2026-12-08_18.37.13.webp</image:loc>
+      <image:title>Clair de lune au-dessus de l'océan</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/2026-12-08_18.38.32.webp</image:loc>
+      <image:title>Plaines baignées par les rayons du matin</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://unjoueur001.github.io/nom-de-ton-projet/2026-12-08_18.37.44.webp</image:loc>
+      <image:title>La lune à l'horizon sous un ciel nuageux</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://unjoueur001.github.io/nom-de-ton-projet/projet2.html</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -481,8 +481,13 @@
   saisonBtns.forEach((b) => b.addEventListener("click", () => appliquerSaison(b.dataset.saison)));
   let saisonInit = "hiver";
   try { saisonInit = localStorage.getItem("saison-theme") || "hiver"; } catch {}
-  appliquerSaison(saisonInit);
-  initAnimaux();
+  /* Déferre les animations non critiques hors écran pour accélérer le chargement initial */
+  const demarrerVisuels = () => {
+    appliquerSaison(saisonInit);
+    initAnimaux();
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(demarrerVisuels, { timeout: 600 });
+  else setTimeout(demarrerVisuels, 60);
 
   /* ===== Panneau de visites connecté au backend FastAPI (avec secours local) ===== */
   const odo = $("#odometre");

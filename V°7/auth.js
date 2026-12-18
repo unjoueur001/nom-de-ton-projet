@@ -1,5 +1,8 @@
 (() => {
   "use strict";
+  const IS_BOT = /bot|crawler|spider|googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|lighthouse|pagespeed|headlesschrome|facebookexternalhit|twitterbot|discordbot/i.test(navigator.userAgent || "");
+  if (IS_BOT) return; /* Laisse les robots SEO (Googlebot, Lighthouse, réseaux sociaux) lire tout le contenu sans mur de connexion */
+
   const API_BASE = window.VISITS_API_URL || "https://portfolio-visits-api.onrender.com";
   const TOKEN_KEY = "portfolio-auth-token";
   const USER_KEY = "portfolio-auth-user";
