@@ -894,99 +894,112 @@
     majCycleJourNuit(saisonCourante);
   };
 
-  /* ===== Mare aux poissons en pixel art (à gauche du décor) ===== */
+  /* ===== Rivière / mare aux poissons creusée dans le sol (à gauche du décor) ===== */
   const mareCv = $("#mare");
   const mareBtn = $("#mare-btn");
   let mareFrame = 0;
   let mareTimer = 0;
   const poissons = [
-    { x: 11, y: 12, dir: 1, vitesse: 0.22, corps: "#f97316", nageoire: "#fdba74" },
-    { x: 27, y: 14, dir: -1, vitesse: 0.16, corps: "#facc15", nageoire: "#fef08a" },
-    { x: 19, y: 15, dir: 1, vitesse: 0.12, corps: "#ef4444", nageoire: "#fca5a5" }
+    { x: 12, y: 15, dir: 1, vitesse: 0.24, corps: "#f97316", nageoire: "#fdba74" },
+    { x: 36, y: 17, dir: -1, vitesse: 0.18, corps: "#facc15", nageoire: "#fef08a" },
+    { x: 24, y: 19, dir: 1, vitesse: 0.14, corps: "#ef4444", nageoire: "#fca5a5" }
   ];
   let saut = null;
 
   const PALETTES_MARE = {
-    hiver: { bord: "#6e7d8a", pierre: "#9fb0bf", eau1: "#5aa7d4", eau2: "#3b82b5", reflet: "#dff4ff", nenuphar: null },
-    printemps: { bord: "#4d7c4a", pierre: "#8d9991", eau1: "#38a3d1", eau2: "#247ba0", reflet: "#b8ecff", nenuphar: "#4caf50" },
-    ete: { bord: "#558b2f", pierre: "#9c9484", eau1: "#29b6f6", eau2: "#0288d1", reflet: "#d4f5ff", nenuphar: "#43a047" },
-    automne: { bord: "#7a5230", pierre: "#8c7b6b", eau1: "#4a8aa8", eau2: "#2f627a", reflet: "#cde4ee", nenuphar: "#d97706" }
+    hiver: { berge: "#d8ecf7", terre: "#5a3d28", pierre: "#8fa2b2", eau1: "#63b3df", eau2: "#3b82b5", eau3: "#235a85", reflet: "#eef9ff", nenuphar: null },
+    printemps: { berge: "#4ea84b", terre: "#684222", pierre: "#8d9991", eau1: "#38a3d1", eau2: "#247ba0", eau3: "#175470", reflet: "#c2f0ff", nenuphar: "#4caf50" },
+    ete: { berge: "#5cb83b", terre: "#6f4522", pierre: "#9c9484", eau1: "#29b6f6", eau2: "#0288d1", eau3: "#015c91", reflet: "#d8f7ff", nenuphar: "#43a047" },
+    automne: { berge: "#c26d27", terre: "#5f391d", pierre: "#8c7b6b", eau1: "#4a8aa8", eau2: "#2f627a", eau3: "#1e4254", reflet: "#d2e8f2", nenuphar: "#d97706" }
   };
 
   const dessinerMare = (saison) => {
     if (!mareCv) return;
     const g = mareCv.getContext("2d");
     const pal = PALETTES_MARE[saison] || PALETTES_MARE.hiver;
-    g.clearRect(0, 0, 44, 20);
+    g.clearRect(0, 0, 56, 24);
 
-    /* Cailloux / bordure de la mare */
-    g.fillStyle = pal.bord;
-    g.fillRect(4, 10, 36, 8);
-    g.fillRect(2, 12, 40, 5);
-    g.fillStyle = pal.pierre;
-    g.fillRect(3, 10, 3, 2);
-    g.fillRect(38, 10, 3, 2);
-    g.fillRect(9, 9, 4, 2);
-    g.fillRect(31, 9, 4, 2);
+    /* Lit creusé dans la terre (bords arrondis en escalier façon rivière) */
+    g.fillStyle = pal.terre;
+    g.fillRect(4, 12, 48, 10);
+    g.fillRect(2, 14, 52, 7);
+    g.fillRect(7, 22, 42, 2);
 
-    /* Eau (ovale pixel-art) */
+    /* Eau en 3 couches de profondeur */
+    g.fillStyle = pal.eau3;
+    g.fillRect(5, 13, 46, 9);
+    g.fillRect(3, 15, 50, 5);
     g.fillStyle = pal.eau2;
-    g.fillRect(5, 11, 34, 6);
-    g.fillRect(3, 13, 38, 3);
+    g.fillRect(6, 13, 44, 7);
+    g.fillRect(4, 15, 48, 4);
     g.fillStyle = pal.eau1;
-    g.fillRect(6, 11, 32, 4);
-    g.fillRect(4, 13, 36, 2);
+    g.fillRect(7, 13, 42, 4);
+    g.fillRect(5, 14, 46, 2);
 
-    /* Reflets animés sur l'eau */
+    /* Berges d'herbe / neige qui surplombent légèrement la rivière */
+    g.fillStyle = pal.berge;
+    g.fillRect(1, 12, 7, 2);
+    g.fillRect(48, 12, 7, 2);
+    g.fillRect(2, 11, 5, 1);
+    g.fillRect(49, 11, 5, 1);
+    g.fillRect(14, 12, 4, 1);
+    g.fillRect(36, 12, 5, 1);
+
+    /* Petits galets sur les rives */
+    g.fillStyle = pal.pierre;
+    g.fillRect(6, 11, 3, 2);
+    g.fillRect(47, 11, 3, 2);
+    g.fillRect(9, 21, 4, 2);
+    g.fillRect(41, 21, 3, 2);
+
+    /* Courant animé (vagues qui défilent comme une rivière) */
     g.fillStyle = pal.reflet;
-    const decal = Math.floor(mareFrame / 10) % 3;
-    g.fillRect(8 + decal, 11, 5, 1);
-    g.fillRect(25 - decal, 12, 6, 1);
+    const courant = Math.floor(mareFrame / 5) % 12;
+    g.fillRect(8 + courant, 14, 5, 1);
+    g.fillRect(28 + ((courant + 5) % 12), 15, 6, 1);
+    g.fillRect(16 + ((courant + 8) % 12), 18, 4, 1);
     if (saison === "hiver") {
-      g.fillRect(14, 13, 4, 1);
-      g.fillRect(30, 14, 4, 1);
+      g.fillRect(10, 13, 6, 1);
+      g.fillRect(38, 13, 6, 1);
     }
 
-    /* Nénuphar ou feuille d'automne */
+    /* Nénuphar ou feuille d'automne flottante */
     if (pal.nenuphar) {
       g.fillStyle = pal.nenuphar;
-      g.fillRect(32, 11, 4, 2);
-      g.fillRect(33, 10, 2, 1);
+      g.fillRect(40, 14, 5, 2);
+      g.fillRect(41, 13, 3, 1);
       if (saison === "printemps") {
         g.fillStyle = "#f472b6";
-        g.fillRect(33, 9, 2, 1);
+        g.fillRect(42, 12, 2, 1);
       }
     }
 
-    /* Poissons qui nagent dans la mare */
+    /* Poissons qui nagent dans la rivière */
     poissons.forEach((p) => {
       const px = Math.round(p.x);
       const py = Math.round(p.y);
       g.fillStyle = p.corps;
       g.fillRect(px, py, 3, 2);
       g.fillStyle = p.nageoire;
-      /* Queue du poisson selon sa direction */
       g.fillRect(p.dir > 0 ? px - 1 : px + 3, py, 1, 2);
-      /* Petit œil */
       g.fillStyle = "#111827";
       g.fillRect(p.dir > 0 ? px + 2 : px, py, 1, 1);
     });
 
-    /* Poisson qui saute hors de l'eau quand on clique */
+    /* Poisson qui saute au-dessus de la rivière quand on clique */
     if (saut) {
       const t = saut.t / saut.duree;
-      const sx = Math.round(saut.x + saut.dir * t * 10);
-      const sy = Math.round(11 - Math.sin(t * Math.PI) * 9);
+      const sx = Math.round(saut.x + saut.dir * t * 12);
+      const sy = Math.round(13 - Math.sin(t * Math.PI) * 11);
       g.fillStyle = "#f97316";
       g.fillRect(sx, sy, 3, 2);
       g.fillStyle = "#fdba74";
       g.fillRect(saut.dir > 0 ? sx - 1 : sx + 3, sy + 1, 1, 1);
-      /* Éclaboussures au départ et à l'arrivée */
       if (t < 0.25 || t > 0.78) {
         g.fillStyle = "#e0f7ff";
-        g.fillRect(sx - 1, 10, 1, 1);
-        g.fillRect(sx + 3, 9, 1, 1);
-        g.fillRect(sx + 1, 10, 1, 1);
+        g.fillRect(sx - 1, 12, 1, 1);
+        g.fillRect(sx + 3, 11, 1, 1);
+        g.fillRect(sx + 1, 12, 1, 1);
       }
     }
   };
@@ -1005,8 +1018,8 @@
       mareFrame += 1;
       poissons.forEach((p) => {
         p.x += p.dir * p.vitesse;
-        if (p.x > 34) { p.x = 34; p.dir = -1; }
-        if (p.x < 7) { p.x = 7; p.dir = 1; }
+        if (p.x > 45) { p.x = 45; p.dir = -1; }
+        if (p.x < 8) { p.x = 8; p.dir = 1; }
       });
       if (saut) {
         saut.t += 1;
@@ -1019,7 +1032,7 @@
   if (mareBtn) {
     mareBtn.addEventListener("click", () => {
       if (saut) return;
-      saut = { x: 14 + Math.random() * 10, dir: Math.random() < 0.5 ? 1 : -1, t: 0, duree: 14 };
+      saut = { x: 18 + Math.random() * 14, dir: Math.random() < 0.5 ? 1 : -1, t: 0, duree: 14 };
       dessinerMare(saisonCourante);
     });
   }

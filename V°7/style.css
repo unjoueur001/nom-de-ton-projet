@@ -1656,13 +1656,13 @@ html.auth-locked body > *:not(#auth-overlay) {
 }
 .cookie-close:hover { background: #d6e7dc; }
 
-/* ===== Mare aux poissons en pixel art (côté gauche du décor) ===== */
+/* ===== Mare / rivière aux poissons creusée dans le sol (côté gauche du décor) ===== */
 .mare-bloc {
   position: relative;
-  z-index: 4;
+  z-index: 6;
   flex-shrink: 0;
   align-self: flex-end;
-  margin-bottom: -10px;
+  margin-bottom: -34px;
 }
 .mare-btn {
   display: block;
@@ -1670,17 +1670,18 @@ html.auth-locked body > *:not(#auth-overlay) {
   border: 0;
   background: none;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: filter 0.15s ease;
 }
-.mare-btn:hover { transform: translateY(-2px); }
+.mare-btn:hover { filter: brightness(1.06); }
 .mare-canvas {
   display: block;
-  width: 132px;
-  height: 60px;
+  width: 168px;
+  height: 72px;
   image-rendering: pixelated;
 }
 @media (max-width: 720px) {
-  .mare-canvas { width: 96px; height: 44px; }
+  .mare-bloc { margin-bottom: -24px; }
+  .mare-canvas { width: 120px; height: 52px; }
 }
 
 /* ===== Studio Créateur : Polices, Couleurs & Styles de posts (dont 16-bit) ===== */
