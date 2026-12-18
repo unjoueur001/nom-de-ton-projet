@@ -2197,3 +2197,46 @@ html.auth-locked body > *:not(#auth-overlay) {
   gap: 10px;
   margin-top: 10px;
 }
+
+/* ===== Studio Galerie (ajout de photos par Unjoueur001) ===== */
+.gallery-preview-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #d5e6dc;
+  background: #0d1c15;
+  max-height: 240px;
+}
+.gallery-preview-wrap[hidden] { display: none !important; }
+.gallery-preview-img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+}
+.gallery-shader-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--vert-fonce);
+  background: var(--vert-clair);
+}
+.gallery-del-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  border: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(180, 35, 24, 0.9);
+  cursor: pointer;
+}
+.gallery-del-btn[hidden] { display: none !important; }
+.gallery-del-btn:hover { background: #b42318; }
+.item-galerie { position: relative; }

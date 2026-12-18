@@ -319,6 +319,18 @@ def init_db() -> None:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS gallery_photos (
+                    id SERIAL PRIMARY KEY,
+                    author TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    shader TEXT NOT NULL DEFAULT '',
+                    image_data TEXT NOT NULL,
+                    created_at BIGINT NOT NULL
+                )
+                """
+            )
         else:
             conn.execute(
                 """
@@ -444,6 +456,18 @@ def init_db() -> None:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     sender TEXT NOT NULL DEFAULT 'Anonyme',
                     message TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS gallery_photos (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    author TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    shader TEXT NOT NULL DEFAULT '',
+                    image_data TEXT NOT NULL,
                     created_at INTEGER NOT NULL
                 )
                 """
@@ -762,6 +786,12 @@ class NotificationBody(BaseModel):
 class PrivateFeedbackBody(BaseModel):
     sender: Optional[str] = "Anonyme"
     message: str
+
+
+class GalleryPhotoBody(BaseModel):
+    title: str
+    shader: Optional[str] = ""
+    image_data: str
 
 
 def require_admin_user(user: dict = Depends(get_current_user)) -> dict:
@@ -1259,4 +1289,61 @@ def delete_private_feedback(fb_id: int, _user: dict = Depends(require_admin_user
         if not existing:
             raise HTTPException(status_code=404, detail="Message introuvable.")
         db_execute(conn, "DELETE FROM private_feedback WHERE id = ?", (fb_id,))
+    return {"ok": True}
+
+
+def serialize_gallery_photo(row: dict) -> dict:
+    return {
+        "id": row["id"],
+        "author": row["author"],
+        "title": row["title"],
+        "shader": row.get("shader") or "",
+        "image_data": row["image_data"],
+        "created_at": row["created_at"],
+    }
+
+
+@app.get("/api/gallery")
+def list_gallery_photos() -> dict:
+    with get_db() as conn:
+        rows = db_fetchall(conn, "SELECT * FROM gallery_photos ORDER BY created_at DESC, id DESC LIMIT 120")
+    return {"photos": [serialize_gallery_photo(r) for r in rows]}
+
+
+@app.post("/api/gallery")
+def create_gallery_photo(body: GalleryPhotoBody, user: dict = Depends(require_admin_user)) -> dict:
+    title = (body.title or "").strip()
+    if not title or len(title) > 160:
+        raise HTTPException(status_code=400, detail="La légende doit contenir entre 1 et 160 caractères.")
+    shader = (body.shader or "").strip()[:80]
+    image_data = validate_attachment_data("image", body.image_data or "")
+    if not image_data:
+        raise HTTPException(status_code=400, detail="Image invalide ou manquante.")
+    now = int(time.time())
+    with get_db() as conn:
+        if USE_PG:
+            inserted = db_fetchone(
+                conn,
+                "INSERT INTO gallery_photos (author, title, shader, image_data, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
+                (user["username"], title, shader, image_data, now),
+            )
+            photo_id = inserted["id"]
+        else:
+            cur = db_execute(
+                conn,
+                "INSERT INTO gallery_photos (author, title, shader, image_data, created_at) VALUES (?, ?, ?, ?, ?)",
+                (user["username"], title, shader, image_data, now),
+            )
+            photo_id = cur.lastrowid
+        row = db_fetchone(conn, "SELECT * FROM gallery_photos WHERE id = ?", (photo_id,))
+    return {"photo": serialize_gallery_photo(row)}
+
+
+@app.delete("/api/gallery/{photo_id}")
+def delete_gallery_photo(photo_id: int, _user: dict = Depends(require_admin_user)) -> dict[str, bool]:
+    with get_db() as conn:
+        existing = db_fetchone(conn, "SELECT id FROM gallery_photos WHERE id = ?", (photo_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Photographie introuvable.")
+        db_execute(conn, "DELETE FROM gallery_photos WHERE id = ?", (photo_id,))
     return {"ok": True}

@@ -19,11 +19,12 @@
   <meta property="og:description" content="6 captures Minecraft avec shaders : coucher de soleil, forêt, biome polaire, plaines et clair de lune sur l’océan. Galerie de Unjoueur001.">
   <link rel="canonical" href="https://unjoueur001.github.io/nom-de-ton-projet/projet1.html">
   <title>Galerie Minecraft avec shaders – Unjoueur001</title>
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
   <script src="auth.js?v=20" defer></script>
   <script src="script.js?v=17" defer></script>
   <script src="chat.js?v=17" defer></script>
   <script src="decor.js?v=22" defer></script>
+  <script src="galerie.js?v=1" defer></script>
   <script src="notif-i18n.js?v=6" defer></script>
   <meta property="og:url" content="https://unjoueur001.github.io/nom-de-ton-projet/projet1.html">
   <meta property="og:site_name" content="Portfolio de Unjoueur001">
@@ -59,10 +60,49 @@
     <a href="index.html" class="btn-retour">← Retour au portfolio</a>
 
     <header class="page-header">
-      <span class="section-tag">Photographie in-game · 6 clichés</span>
+      <span id="gallery-count-tag" class="section-tag">Photographie in-game · 6 clichés</span>
       <h1>Galerie &amp; Shaders</h1>
       <p>Sélection de captures d'écran réalisées en jeu, axées sur la lumière naturelle, les reflets et les ambiances atmosphériques. Cliquez sur une image pour l'ouvrir en plein écran.</p>
     </header>
+
+    <!-- Studio Galerie réservé au compte Unjoueur001 : ajouter des photos sans toucher au code -->
+    <section id="gallery-studio" class="admin-studio" aria-labelledby="gallery-studio-titre" hidden>
+      <div class="studio-head">
+        <div>
+          <span class="studio-badge">✦ Studio Galerie · Unjoueur001</span>
+          <h2 id="gallery-studio-titre">Ajouter une photographie</h2>
+        </div>
+      </div>
+
+      <form id="gallery-form" class="studio-form">
+        <div class="studio-pickers">
+          <label class="studio-pick-btn">
+            <input id="gallery-file" type="file" accept="image/*" hidden>
+            📷 Choisir une photographie
+          </label>
+        </div>
+
+        <div id="gallery-preview-wrap" class="gallery-preview-wrap" hidden>
+          <img id="gallery-preview-img" class="gallery-preview-img" src="" alt="Aperçu de la photographie sélectionnée">
+        </div>
+
+        <div class="studio-row">
+          <div class="auth-field">
+            <label for="gallery-title">Légende de la photo</label>
+            <input id="gallery-title" type="text" maxlength="160" required placeholder="Ex: Coucher de soleil sur la jungle">
+          </div>
+          <div class="auth-field">
+            <label for="gallery-shader">Shader / Jeu (optionnel)</label>
+            <input id="gallery-shader" type="text" maxlength="80" placeholder="Ex: Complementary Shaders">
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <p id="gallery-status" class="studio-status" role="status" aria-live="polite"></p>
+          <button type="submit" id="gallery-submit" class="btn btn-primary">Ajouter à la galerie →</button>
+        </div>
+      </form>
+    </section>
 
     <section class="galerie-details" aria-label="Galerie de captures d'écran">
       <figure class="item-galerie reveal">
