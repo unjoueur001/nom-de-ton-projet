@@ -123,10 +123,17 @@
     /* Publications (projet2.html) */
     ["Journal de bord", "Devlog", "Diario", "Tagebuch", "Diario", "Diário", "開発日誌", "日志"],
     ["Mes publications", "My posts", "Mis publicaciones", "Meine Beiträge", "I miei post", "Minhas publicações", "投稿一覧", "我的发布"],
+    ["Actualités, captures, vidéos, fichiers et ressources publiés par Unjoueur001.", "News, screenshots, videos, files, and resources published by Unjoueur001.", "Noticias, capturas, videos, archivos y recursos publicados por Unjoueur001.", "Neuigkeiten, Screenshots, Videos, Dateien und Ressourcen von Unjoueur001.", "Novità, screenshot, video, file e risorse pubblicati da Unjoueur001.", "Novidades, capturas, vídeos, arquivos e recursos publicados por Unjoueur001.", "Unjoueur001 が公開したニュース、スクリーンショット、動画、ファイル、リソースです。", "由 Unjoueur001 发布的动态、截图、视频、文件与资源。"],
     ["Fil des publications", "Posts feed", "Publicaciones", "Beitrags-Feed", "Feed dei post", "Feed de publicações", "投稿フィード", "动态列表"],
     ["Publier un nouveau post", "Publish a new post", "Publicar nuevo post", "Neuen Beitrag veröffentlichen", "Pubblica un nuovo post", "Publicar novo post", "新しい投稿を作成", "发布新动态"],
     ["Publier le post →", "Publish post →", "Publicar →", "Beitrag veröffentlichen →", "Pubblica post →", "Publicar post →", "投稿を公開 →", "发布动态 →"],
     ["Aucune publication pour le moment.", "No posts yet.", "No hay publicaciones por ahora.", "Noch keine Beiträge.", "Nessun post al momento.", "Nenhuma publicação por enquanto.", "まだ投稿はありません。", "暂时还没有动态。"],
+    ["Chargement…", "Loading…", "Cargando…", "Wird geladen…", "Caricamento…", "Carregando…", "読み込み中…", "加载中…"],
+    ["Chargement des publications…", "Loading posts…", "Cargando publicaciones…", "Beiträge werden geladen…", "Caricamento post…", "Carregando publicações…", "投稿を読み込み中…", "正在加载动态…"],
+    ["Réveil du serveur en cours, merci de patienter quelques secondes…", "Waking up the server, please wait a few seconds…", "Despertando el servidor, espera unos segundos…", "Server wacht auf, bitte einen Moment warten…", "Avvio del server in corso, attendi qualche secondo…", "Acordando o servidor, aguarde alguns segundos…", "サーバーを起動中です。数秒お待ちください…", "正在唤醒服务器，请稍候几秒…"],
+    ["Serveur indisponible", "Server unavailable", "Servidor no disponible", "Server nicht erreichbar", "Server non disponibile", "Servidor indisponível", "サーバーに接続できません", "服务器暂不可用"],
+    ["Impossible de joindre le serveur pour le moment.", "Unable to reach the server right now.", "No se puede conectar con el servidor ahora mismo.", "Der Server ist momentan nicht erreichbar.", "Impossibile contattare il server al momento.", "Não foi possível conectar ao servidor agora.", "現在サーバーに接続できません。", "暂时无法连接到服务器。"],
+    ["Réessayer", "Retry", "Reintentar", "Erneut versuchen", "Riprova", "Tentar novamente", "再試行", "重试"],
 
     /* Décor, Chat, Crédits & Saisons */
     ["Cliquez sur une carte pour explorer.", "Click a card to explore.", "Haz clic en una tarjeta para explorar.", "Klicke auf eine Karte zum Entdecken.", "Clicca su una scheda per esplorare.", "Clique em um cartão para explorar.", "カードをクリックして探索しよう。", "点击卡片开始探索。"],
@@ -220,11 +227,27 @@
   const originalTexts = new WeakMap();
   const originalPlaceholders = new WeakMap();
 
+  const COUNT_WORDS = {
+    en: (n) => `${n} post${n > 1 ? "s" : ""}`,
+    es: (n) => `${n} publicación${n > 1 ? "es" : ""}`.replace("ciónes", "ciones"),
+    de: (n) => `${n} Beitrag${n > 1 ? "" : ""}`.replace("Beitrag", n > 1 ? "Beiträge" : "Beitrag"),
+    it: (n) => `${n} post`,
+    pt: (n) => `${n} publicaç${n > 1 ? "ões" : "ão"}`,
+    ja: (n) => `${n} 件の投稿`,
+    zh: (n) => `${n} 条动态`
+  };
+
   const tr = (frText) => {
     const key = norm(frText);
     if (!key || currentLang === "fr") return frText;
     const exact = DICT[currentLang]?.[key];
     if (exact) return exact;
+
+    /* Compteur "0 publication" / "3 publications" */
+    const mCount = /^(\d+)\s+publications?$/i.exec(key);
+    if (mCount && COUNT_WORDS[currentLang]) {
+      return COUNT_WORDS[currentLang](Number(mCount[1]));
+    }
 
     /* Traduction dynamique du badge "☀️ Jour · 14h58" / "🌙 Nuit · 22h10" / Aube / Crépuscule */
     const dn = DAY_NIGHT_WORDS[currentLang];
@@ -263,6 +286,10 @@
     ".page-header p",
     ".item-galerie figcaption",
     ".feed-header h2",
+    ".feed-count",
+    ".posts-empty",
+    ".api-loader-text",
+    ".api-error-box .btn",
     ".bulle-chat",
     ".bulle-pierre",
     ".cabane-etiquette",
@@ -292,13 +319,17 @@
 
     try {
       document.querySelectorAll(TRANSLATABLE_SELECTORS).forEach((node) => {
-        const allowRich = node.classList.contains("courrier-aide");
+        const allowRich = node.classList.contains("courrier-aide") || Boolean(node.closest(".page-header"));
         if (node.children.length > 0 && !node.dataset.i18n && !allowRich) return;
         const currentNorm = norm(node.textContent);
         if (!originalTexts.has(node)) {
           const key = node.dataset.i18n || currentNorm;
           originalTexts.set(node, key);
-        } else if (DICT.en[currentNorm] || /^(☀️|🌙|🌅|🌇)?\s*(Jour|Nuit|Aube|Crépuscule)\s*·/.test(currentNorm)) {
+        } else if (
+          DICT.en[currentNorm] ||
+          /^\d+\s+publications?$/i.test(currentNorm) ||
+          /^(☀️|🌙|🌅|🌇)?\s*(Jour|Nuit|Aube|Crépuscule)\s*·/.test(currentNorm)
+        ) {
           originalTexts.set(node, currentNorm);
         }
         const base = originalTexts.get(node);
