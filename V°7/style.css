@@ -2474,3 +2474,17 @@ html.auth-locked body > *:not(#auth-overlay) {
 @keyframes p3-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes p3-slide { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes p3-glow { 0%, 100% { box-shadow: 0 0 12px rgba(56, 249, 215, 0.25); } 50% { box-shadow: 0 0 28px rgba(56, 249, 215, 0.75); } }
+
+/* ===== Décorations d'événements culturels (saison normale vs fête) ===== */
+.event-deco-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+  image-rendering: pixelated;
+}
+.event-toggle-btn {
+  border-style: dashed;
+}

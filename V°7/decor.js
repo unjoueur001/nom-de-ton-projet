@@ -1099,9 +1099,229 @@
     });
   }
 
+  /* ===== Décorations d'événements culturels par saison & langue (normal vs fête) ===== */
+  const SEASON_LABELS = {
+    fr: {
+      normal: { hiver: "❄️ Hiver", printemps: "🌸 Printemps", ete: "☀️ Été", automne: "🍂 Automne" },
+      event:  { hiver: "❄️ Hiver (Noël)", printemps: "🌸 Printemps (Pâques)", ete: "☀️ Été (Fête d'été)", automne: "🍂 Automne (Halloween)" },
+      toggle: "🎉 Déco fête"
+    },
+    en: {
+      normal: { hiver: "❄️ Winter", printemps: "🌸 Spring", ete: "☀️ Summer", automne: "🍂 Autumn" },
+      event:  { hiver: "❄️ Winter (Christmas)", printemps: "🌸 Spring (Easter)", ete: "☀️ Summer (4th of July)", automne: "🍂 Autumn (Halloween)" },
+      toggle: "🎉 Holiday deco"
+    },
+    es: {
+      normal: { hiver: "❄️ Invierno", printemps: "🌸 Primavera", ete: "☀️ Verano", automne: "🍂 Otoño" },
+      event:  { hiver: "❄️ Invierno (Navidad)", printemps: "🌸 Primavera (Semana Santa)", ete: "☀️ Verano (San Juan)", automne: "🍂 Otoño (Día de Muertos)" },
+      toggle: "🎉 Deco fiesta"
+    },
+    de: {
+      normal: { hiver: "❄️ Winter", printemps: "🌸 Frühling", ete: "☀️ Sommer", automne: "🍂 Herbst" },
+      event:  { hiver: "❄️ Winter (Weihnachten)", printemps: "🌸 Frühling (Ostern)", ete: "☀️ Sommer (Sommerfest)", automne: "🍂 Herbst (Oktoberfest)" },
+      toggle: "🎉 Fest-Deko"
+    },
+    it: {
+      normal: { hiver: "❄️ Inverno", printemps: "🌸 Primavera", ete: "☀️ Estate", automne: "🍂 Autunno" },
+      event:  { hiver: "❄️ Inverno (Natale)", printemps: "🌸 Primavera (Pasqua)", ete: "☀️ Estate (Ferragosto)", automne: "🍂 Autunno (Festa d'Autunno)" },
+      toggle: "🎉 Deco festa"
+    },
+    pt: {
+      normal: { hiver: "❄️ Inverno", printemps: "🌸 Primavera", ete: "☀️ Verão", automne: "🍂 Outono" },
+      event:  { hiver: "❄️ Inverno (Natal)", printemps: "🌸 Primavera (Páscoa)", ete: "☀️ Verão (São João)", automne: "🍂 Outono (São Martinho)" },
+      toggle: "🎉 Deco festa"
+    },
+    ja: {
+      normal: { hiver: "❄️ 冬", printemps: "🌸 春", ete: "☀️ 夏", automne: "🍂 秋" },
+      event:  { hiver: "❄️ 冬（お正月）", printemps: "🌸 春（花見）", ete: "☀️ 夏（夏祭り）", automne: "🍂 秋（月見）" },
+      toggle: "🎉 イベント装飾"
+    },
+    zh: {
+      normal: { hiver: "❄️ 冬季", printemps: "🌸 春季", ete: "☀️ 夏季", automne: "🍂 秋季" },
+      event:  { hiver: "❄️ 冬季（春节）", printemps: "🌸 春季（清明节）", ete: "☀️ 夏季（端午节）", automne: "🍂 秋季（中秋节）" },
+      toggle: "🎉 节日装饰"
+    }
+  };
+
+  let eventDecoOn = true;
+  try {
+    const savedEv = localStorage.getItem("saison-event-deco");
+    if (savedEv === "0") eventDecoOn = false;
+  } catch {}
+
+  const getLangCode = () => {
+    const l = (document.documentElement.lang || "fr").toLowerCase().split("-")[0];
+    return SEASON_LABELS[l] ? l : "fr";
+  };
+
+  const sceneEl = $(".scene");
+  let eventCv = null;
+  if (sceneEl) {
+    eventCv = document.createElement("canvas");
+    eventCv.id = "event-deco";
+    eventCv.className = "event-deco-canvas";
+    eventCv.width = 240;
+    eventCv.height = 68;
+    eventCv.setAttribute("aria-hidden", "true");
+    sceneEl.appendChild(eventCv);
+  }
+
+  let eventToggleBtn = null;
+  const saisonBarre = $(".saison-barre");
+  if (saisonBarre) {
+    eventToggleBtn = document.createElement("button");
+    eventToggleBtn.type = "button";
+    eventToggleBtn.id = "event-toggle-btn";
+    eventToggleBtn.className = "saison-btn event-toggle-btn";
+    eventToggleBtn.addEventListener("click", () => {
+      eventDecoOn = !eventDecoOn;
+      try { localStorage.setItem("saison-event-deco", eventDecoOn ? "1" : "0"); } catch {}
+      majLabelsSaisons();
+      dessinerEventDeco(saisonCourante);
+    });
+    saisonBarre.appendChild(eventToggleBtn);
+  }
+
+  const dessinerEventDeco = (saison) => {
+    if (!eventCv) return;
+    const g = eventCv.getContext("2d");
+    g.clearRect(0, 0, 240, 68);
+    if (!eventDecoOn) return;
+
+    const lang = getLangCode();
+
+    const guirlande = (couleurs, yBase = 6) => {
+      g.fillStyle = "rgba(40, 30, 20, 0.7)";
+      for (let x = 8; x < 232; x += 2) {
+        const sag = Math.round(Math.sin(((x - 8) % 56) / 56 * Math.PI) * 5);
+        g.fillRect(x, yBase + sag, 2, 1);
+      }
+      for (let x = 14, i = 0; x < 228; x += 14, i++) {
+        const sag = Math.round(Math.sin(((x - 8) % 56) / 56 * Math.PI) * 5);
+        g.fillStyle = couleurs[i % couleurs.length];
+        g.fillRect(x, yBase + sag + 1, 3, 4);
+      }
+    };
+
+    const lanternes = (corps, bord, positions) => {
+      positions.forEach((x) => {
+        g.fillStyle = bord;
+        g.fillRect(x + 2, 0, 1, 5);
+        g.fillRect(x + 1, 5, 3, 1);
+        g.fillStyle = corps;
+        g.fillRect(x, 6, 5, 6);
+        g.fillStyle = bord;
+        g.fillRect(x + 1, 12, 3, 1);
+        g.fillRect(x + 2, 13, 1, 2);
+      });
+    };
+
+    if (saison === "hiver") {
+      if (lang === "ja") {
+        /* Japon : Shōgatsu (Nouvel An) — Kadomatsu (bambous) + lanternes rouge/blanc + or */
+        lanternes("#ef4444", "#fde047", [28, 76, 164, 212]);
+        [102, 134].forEach((x) => {
+          g.fillStyle = "#a16207"; g.fillRect(x, 59, 6, 9);
+          g.fillStyle = "#22c55e"; g.fillRect(x + 1, 51, 2, 8); g.fillRect(x + 3, 53, 2, 6);
+          g.fillStyle = "#86efac"; g.fillRect(x + 1, 51, 2, 1); g.fillRect(x + 3, 53, 2, 1);
+        });
+      } else if (lang === "zh") {
+        /* Chine : Nouvel An chinois (春节) — Lanternes rouges et or */
+        lanternes("#dc2626", "#facc15", [20, 62, 118, 174, 216]);
+        guirlande(["#dc2626", "#facc15"], 4);
+      } else {
+        /* Noël / Christmas / Navidad / Weihnachten / Natale / Natal */
+        guirlande(["#ef4444", "#22c55e", "#facc15", "#38bdf8"], 6);
+        /* Petits cadeaux de Noël posés au sol */
+        [[92, "#ef4444", "#facc15"], [146, "#3b82f6", "#ffffff"], [154, "#22c55e", "#ef4444"]].forEach(([x, box, rib]) => {
+          g.fillStyle = box; g.fillRect(x, 60, 6, 6);
+          g.fillStyle = rib; g.fillRect(x + 2, 60, 2, 6); g.fillRect(x, 62, 6, 2);
+          g.fillRect(x + 1, 59, 4, 1);
+        });
+      }
+    } else if (saison === "printemps") {
+      if (lang === "ja") {
+        /* Japon : Hanami — Lanternes roses de cerisiers */
+        lanternes("#f472b6", "#fff1f2", [26, 78, 160, 210]);
+      } else if (lang === "zh") {
+        /* Chine : Qingming — Guirlande printanière verte et rose */
+        guirlande(["#4ade80", "#f9a8d4", "#fde047"], 6);
+      } else {
+        /* Pâques / Easter / Semana Santa / Ostern / Pasqua / Páscoa : œufs colorés */
+        [[56, "#f472b6", "#fde047"], [104, "#38bdf8", "#ffffff"], [148, "#a78bfa", "#fde047"], [192, "#4ade80", "#f472b6"]].forEach(([x, c1, c2]) => {
+          g.fillStyle = c1; g.fillRect(x, 62, 4, 5); g.fillRect(x + 1, 61, 2, 1);
+          g.fillStyle = c2; g.fillRect(x, 64, 4, 1);
+        });
+      }
+    } else if (saison === "ete") {
+      if (lang === "ja") {
+        /* Japon : Matsuri — Lanternes de festival + petits feux d'artifice */
+        lanternes("#ef4444", "#ffffff", [24, 70, 168, 214]);
+        [[112, 14, "#fde047"], [132, 10, "#f472b6"]].forEach(([cx, cy, col]) => {
+          g.fillStyle = col;
+          g.fillRect(cx, cy - 4, 1, 9); g.fillRect(cx - 4, cy, 9, 1);
+          g.fillRect(cx - 3, cy - 3, 1, 1); g.fillRect(cx + 3, cy - 3, 1, 1);
+          g.fillRect(cx - 3, cy + 3, 1, 1); g.fillRect(cx + 3, cy + 3, 1, 1);
+        });
+      } else if (lang === "zh") {
+        /* Chine : Bateaux-Dragons (端午节) */
+        guirlande(["#ef4444", "#22c55e", "#facc15", "#3b82f6"], 5);
+      } else {
+        /* Fête d'été : guirlande guinguette chaleureuse */
+        guirlande(["#facc15", "#fb923c", "#f472b6", "#38bdf8"], 6);
+      }
+    } else if (saison === "automne") {
+      if (lang === "de") {
+        /* Allemagne : Oktoberfest — Fanions bleu et blanc */
+        guirlande(["#2563eb", "#ffffff"], 6);
+      } else if (lang === "es") {
+        /* Espagne / Amérique latine : Día de Muertos — Papel picado coloré */
+        guirlande(["#f97316", "#ec4899", "#a855f7", "#22c55e", "#facc15"], 6);
+      } else if (lang === "ja") {
+        /* Japon : Tsukimi — Lanternes dorées + petite pyramide de dango */
+        lanternes("#f59e0b", "#fef3c7", [32, 206]);
+        g.fillStyle = "#92400e"; g.fillRect(114, 63, 8, 3);
+        g.fillStyle = "#ffffff"; g.fillRect(115, 61, 6, 2); g.fillRect(116, 59, 4, 2); g.fillRect(117, 58, 2, 1);
+      } else if (lang === "zh") {
+        /* Chine : Mi-Automne (中秋节) — Lanternes dorées */
+        lanternes("#f59e0b", "#dc2626", [24, 72, 120, 168, 214]);
+      } else if (lang === "fr" || lang === "en") {
+        /* Halloween — Citrouilles lumineuses + guirlande orange/violette */
+        guirlande(["#f97316", "#9333ea"], 6);
+        [96, 148, 198].forEach((x) => {
+          g.fillStyle = "#16a34a"; g.fillRect(x + 2, 59, 2, 2);
+          g.fillStyle = "#f97316"; g.fillRect(x, 61, 6, 5);
+          g.fillStyle = "#fde047"; g.fillRect(x + 1, 62, 1, 1); g.fillRect(x + 4, 62, 1, 1); g.fillRect(x + 1, 64, 4, 1);
+        });
+      } else {
+        /* Italie / Portugal : guirlande chaude d'automne */
+        guirlande(["#f59e0b", "#ea580c", "#fde047"], 6);
+      }
+    }
+  };
+
   /* ===== Gestion des saisons ===== */
   const SAISONS = ["hiver", "printemps", "ete", "automne"];
-  const saisonBtns = document.querySelectorAll(".saison-btn");
+  const saisonBtns = document.querySelectorAll(".saison-btn[data-saison]");
+  const majLabelsSaisons = () => {
+    const lang = getLangCode();
+    const pack = SEASON_LABELS[lang] || SEASON_LABELS.fr;
+    const map = eventDecoOn ? pack.event : pack.normal;
+    saisonBtns.forEach((b) => {
+      const s = b.dataset.saison;
+      if (map[s]) b.textContent = map[s];
+    });
+    if (eventToggleBtn) {
+      eventToggleBtn.textContent = pack.toggle;
+      eventToggleBtn.classList.toggle("active", eventDecoOn);
+      eventToggleBtn.setAttribute("aria-pressed", String(eventDecoOn));
+    }
+  };
+  document.addEventListener("lang:change", () => {
+    majLabelsSaisons();
+    dessinerEventDeco(saisonCourante);
+  });
+
   const appliquerSaison = (s) => {
     const valide = SAISONS.includes(s) ? s : "hiver";
     document.documentElement.dataset.saison = valide;
@@ -1120,7 +1340,8 @@
       pierreGif.alt = GIF_SAISONS[valide].alt;
       pierreGif.hidden = false;
     }
-    dessinerSol(valide); dessinerArbres(valide); dessinerMare(valide); majParticules(valide); majCycleJourNuit(valide); dessinerCabane(valide, estNuitCourante);
+    majLabelsSaisons();
+    dessinerSol(valide); dessinerArbres(valide); dessinerMare(valide); dessinerEventDeco(valide); majParticules(valide); majCycleJourNuit(valide); dessinerCabane(valide, estNuitCourante);
   };
   saisonBtns.forEach((b) => b.addEventListener("click", () => appliquerSaison(b.dataset.saison)));
   let saisonInit = "hiver";

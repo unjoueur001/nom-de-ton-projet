@@ -300,7 +300,6 @@
     ".credits li > span",
     ".version-site",
     ".saison-label",
-    ".saison-btn",
     "#courrier-titre",
     ".courrier-tab",
     ".courrier-aide",
@@ -352,6 +351,7 @@
     } finally {
       applyingLang = false;
     }
+    document.dispatchEvent(new CustomEvent("lang:change", { detail: { lang: currentLang } }));
   };
 
   /* ========================================================================
