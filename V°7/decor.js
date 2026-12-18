@@ -1210,20 +1210,22 @@
       const rG = arbreG.getBoundingClientRect();
       const rC = cabaneEl.getBoundingClientRect();
       const rD = arbreD.getBoundingClientRect();
+      const estSapin = saison === "hiver";
+      const yArbreRatio = estSapin ? 0.56 : 0.36;
       return [
         {
-          x1: toX(rG.left + rG.width * 0.55),
-          y1: toY(rG.top + rG.height * 0.34),
+          x1: toX(rG.left + rG.width * (estSapin ? 0.62 : 0.55)),
+          y1: toY(rG.top + rG.height * yArbreRatio),
           x2: toX(rC.left + rC.width * 0.16),
-          y2: toY(rC.top + rC.height * 0.36),
-          sag: 7
+          y2: toY(rC.top + rC.height * 0.25),
+          sag: 5
         },
         {
           x1: toX(rC.left + rC.width * 0.84),
-          y1: toY(rC.top + rC.height * 0.36),
-          x2: toX(rD.left + rD.width * 0.45),
-          y2: toY(rD.top + rD.height * 0.34),
-          sag: 7
+          y1: toY(rC.top + rC.height * 0.25),
+          x2: toX(rD.left + rD.width * (estSapin ? 0.48 : 0.45)),
+          y2: toY(rD.top + rD.height * yArbreRatio),
+          sag: 5
         }
       ];
     };
