@@ -174,43 +174,59 @@
   /* ===== Grande maison du chat (32x28 pixels) ===== */
   const cabane = $("#cabane");
   let estNuitCourante = false;
+  let meteoCourante = "clair";
   const dessinerCabane = (saison, estNuit = estNuitCourante) => {
     if (!cabane) return;
     const g = cabane.getContext("2d");
     g.clearRect(0, 0, 32, 28);
     const R = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const estHiver = saison === "hiver";
+    const tempsGris = meteoCourante === "pluie" || meteoCourante === "orage";
 
-    /* Cheminée + fumée */
-    R("#7c3f2c", 22, 2, 4, 10); R("#5c2d1e", 25, 2, 1, 10);
-    if (estHiver) {
-      R("#ffffff", 22, 2, 4, 1);
-      R("rgba(255,255,255,0.65)", 23, 0, 2, 1);
-      R("rgba(255,255,255,0.4)", 24, 1, 2, 1);
+    /* Petite cheminée + fumée */
+    R("#7c3f2c", 23, 3, 3, 8); R("#5c2d1e", 25, 3, 1, 8);
+    if (estHiver || tempsGris) {
+      R("rgba(255,255,255,0.7)", 24, 1, 2, 1);
+      R("rgba(255,255,255,0.45)", 25, 0, 2, 1);
     }
 
-    /* Toit pointu plus grand */
-    for (let y = 0; y < 10; y++) {
-      const x0 = Math.max(1, 15 - y * 1.5 | 0);
-      const w = Math.min(30, 2 + y * 3);
-      R(estHiver && y < 3 ? "#ffffff" : (y % 2 ? "#7a3022" : "#963d2d"), x0, 4 + y, w, 1);
-    }
-    if (estHiver) R("#e8f6ff", 1, 13, 30, 1);
+    /* Deux oreilles de chat pointues sur le toit ! */
+    const colToit = estHiver ? "#7a3022" : "#963d2d";
+    const colToit2 = "#7a3022";
+    /* Oreille gauche */
+    R(colToit, 7, 2, 1, 5); R(colToit, 8, 3, 1, 4); R(colToit, 9, 4, 1, 3); R(colToit, 10, 5, 1, 2); R(colToit2, 6, 4, 1, 3);
+    R("#f9a8d4", 7, 4, 2, 2); R("#fbcfe8", 7, 5, 1, 1);
+    /* Oreille droite */
+    R(colToit, 21, 5, 1, 2); R(colToit, 22, 4, 1, 3); R(colToit, 23, 3, 1, 4); R(colToit, 24, 2, 1, 5); R(colToit2, 25, 4, 1, 3);
+    R("#f9a8d4", 23, 4, 2, 2); R("#fbcfe8", 24, 5, 1, 1);
 
-    /* Façade en bois */
-    R("#a6704b", 4, 14, 24, 14);
+    /* Toit de la maison de chat */
+    for (let y = 0; y < 8; y++) {
+      const x0 = Math.max(2, 6 - Math.floor(y * 0.6));
+      const w = Math.min(28, 20 + Math.floor(y * 1.2));
+      R(estHiver && y < 2 ? "#ffffff" : (y % 2 ? colToit2 : colToit), x0, 6 + y, w, 1);
+    }
+    if (estHiver) R("#e8f6ff", 2, 13, 28, 1);
+
+    /* Façade en bois clair chaleureux */
+    R("#b87d52", 4, 14, 24, 14);
     R("#7f5539", 4, 14, 2, 14); R("#7f5539", 26, 14, 2, 14);
     R("#8f5d3b", 6, 14, 20, 1);
-    for (let y = 17; y < 28; y += 3) R("#8f5d3b", 6, y, 20, 1);
+    for (let y = 17; y < 28; y += 3) R("#9c6842", 6, y, 20, 1);
 
-    /* Grande porte cintrée avec paillasson */
-    R("#3b1d0a", 13, 18, 6, 10);
-    R("#582f0e", 14, 19, 4, 9);
-    R("#ffd166", 17, 23, 1, 1);
-    R("#d9a066", 12, 27, 8, 1);
+    /* Petite empreinte de patte de chat 🐾 au-dessus de l'entrée */
+    R("#ffe5b4", 15, 10, 2, 2);
+    R("#ffe5b4", 13, 9, 1, 1); R("#ffe5b4", 15, 8, 2, 1); R("#ffe5b4", 18, 9, 1, 1);
 
-    /* Deux fenêtres lumineuses + volets (plus chaudes la nuit) */
-    const lumiere = estNuit ? "#ffd166" : (estHiver ? "#ffd166" : (saison === "automne" ? "#ffbe6b" : "#a7f3d0"));
+    /* Entrée en arche arrondie (chatière) avec coussin orange à l'intérieur */
+    R("#3b1d0a", 13, 19, 6, 9);
+    R("#3b1d0a", 14, 18, 4, 1);
+    R("#241106", 14, 20, 4, 8);
+    R("#ec7d1c", 14, 26, 4, 2); /* coussin douillet */
+    R("#ffd166", 15, 26, 2, 1);
+
+    /* Deux fenêtres rondes/carrées lumineuses (allumées la nuit, l'hiver ou par pluie/orage) */
+    const lumiere = (estNuit || tempsGris || estHiver) ? "#ffd166" : (saison === "automne" ? "#ffbe6b" : "#a7f3d0");
     [[7, 17], [21, 17]].forEach(([fx, fy]) => {
       R("#3b1d0a", fx, fy, 4, 4);
       R(lumiere, fx + 1, fy + 1, 2, 2);
@@ -218,9 +234,10 @@
       R("#5c2d1e", fx, fy + 4, 4, 1);
     });
 
-    /* Petite lucarne dans le pignon */
-    R("#3b1d0a", 15, 9, 2, 2);
-    R(lumiere, 15, 9, 2, 2);
+    /* Gamelle rouge de croquettes devant la maison de chat */
+    R("#dc2626", 21, 26, 4, 2);
+    R("#991b1b", 21, 27, 4, 1);
+    R("#a16207", 22, 25, 2, 1);
   };
 
   $("#cabane-btn")?.addEventListener("click", () => {
@@ -299,28 +316,159 @@
     if (calme) { ctx.clearRect(0, 0, neigeCv.width, neigeCv.height); return; }
     const redim = () => { neigeCv.width = innerWidth; neigeCv.height = innerHeight; };
     redim();
-    const count = Math.round((saison === "hiver" ? 75 : 34) * (innerWidth <= 820 ? 0.45 : 1));
+
+    const meteo = meteoCourante;
+    const isSmall = innerWidth <= 820;
+    const isRain = meteo === "pluie" || meteo === "orage";
+    const isWind = meteo === "vent";
+    const hasClouds = meteo === "nuages" || meteo === "pluie" || meteo === "orage";
+    const hasFog = meteo === "brume";
+
+    const count = Math.round(
+      (isRain ? (meteo === "orage" ? 130 : 95) : isWind ? 65 : (saison === "hiver" ? 75 : 34)) * (isSmall ? 0.5 : 1)
+    );
     flocons = Array.from({ length: count }, () => ({
-      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-      r: saison === "hiver" ? 1.4 + Math.random() * 2.6 : 2 + Math.random() * 2.3,
-      vy: saison === "ete" ? -0.3 - Math.random() * 0.45 : 0.55 + Math.random() * 1.2,
-      vx: (Math.random() - 0.5) * 0.65, a: 0.45 + Math.random() * 0.5
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: isRain ? 10 + Math.random() * 12 : (saison === "hiver" ? 1.4 + Math.random() * 2.6 : 2 + Math.random() * 2.3),
+      vy: isRain ? (meteo === "orage" ? 13 + Math.random() * 5 : 9 + Math.random() * 4) : (saison === "ete" ? -0.3 - Math.random() * 0.45 : 0.55 + Math.random() * 1.2),
+      vx: isRain ? -2.2 - Math.random() * 1.2 : isWind ? 6 + Math.random() * 4 : (Math.random() - 0.5) * 0.65,
+      a: 0.45 + Math.random() * 0.5
     }));
+
+    const nuages = hasClouds
+      ? Array.from({ length: isSmall ? 4 : 7 }, (_, i) => ({
+          x: (i / 7) * innerWidth + Math.random() * 120,
+          y: 36 + Math.random() * 110,
+          w: 72 + Math.random() * 78,
+          vx: (meteo === "orage" ? 0.7 : 0.32) + Math.random() * 0.25
+        }))
+      : [];
+
+    const rafales = isWind
+      ? Array.from({ length: 10 }, () => ({
+          x: Math.random() * innerWidth,
+          y: 60 + Math.random() * (innerHeight - 120),
+          len: 50 + Math.random() * 90,
+          vx: 11 + Math.random() * 7,
+          a: 0.16 + Math.random() * 0.2
+        }))
+      : [];
+
+    const brumes = hasFog
+      ? Array.from({ length: 6 }, (_, i) => ({
+          x: (i / 6) * innerWidth,
+          y: innerHeight * (0.28 + i * 0.12),
+          w: 280 + Math.random() * 240,
+          h: 65 + Math.random() * 55,
+          vx: (i % 2 ? 0.28 : -0.22)
+        }))
+      : [];
+
+    let eclairFrames = 0;
+    let eclairX = innerWidth * 0.5;
+    let nextEclairAt = performance.now() + 2600 + Math.random() * 4000;
+
     const couleur = (f) => saison === "hiver" ? `rgba(255,255,255,${f.a})` : saison === "printemps" ? `rgba(255,183,197,${f.a})` : saison === "ete" ? `rgba(253,224,71,${f.a * 0.85})` : `rgba(244,140,6,${f.a})`;
     let last = 0;
     const boucle = (now) => {
       neigeRaf = requestAnimationFrame(boucle);
-      if (document.hidden || now - last < 33) return; /* ~30 FPS pour économiser CPU/batterie */
+      if (document.hidden || now - last < 33) return;
       last = now;
       if (neigeCv.width !== innerWidth || neigeCv.height !== innerHeight) redim();
       ctx.clearRect(0, 0, neigeCv.width, neigeCv.height);
-      for (const f of flocons) {
-        f.y += f.vy * 1.6; f.x += (f.vx + Math.sin(f.y * 0.02) * 0.35) * 1.6;
-        if (f.y > neigeCv.height + 6) { f.y = -6; f.x = Math.random() * neigeCv.width; }
-        if (f.y < -6) { f.y = neigeCv.height + 6; f.x = Math.random() * neigeCv.width; }
-        if (f.x > neigeCv.width + 6) f.x = -6;
-        if (f.x < -6) f.x = neigeCv.width + 6;
-        ctx.fillStyle = couleur(f); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+
+      /* Nuages pixel-art dérivants */
+      if (nuages.length) {
+        const cCol = meteo === "orage" ? "rgba(38, 48, 66, 0.78)" : meteo === "pluie" ? "rgba(110, 128, 150, 0.62)" : "rgba(255, 255, 255, 0.55)";
+        const cTop = meteo === "orage" ? "rgba(62, 74, 96, 0.75)" : meteo === "pluie" ? "rgba(155, 172, 192, 0.58)" : "rgba(255, 255, 255, 0.78)";
+        for (const n of nuages) {
+          n.x += n.vx;
+          if (n.x > neigeCv.width + 40) n.x = -n.w - 40;
+          ctx.fillStyle = cCol;
+          ctx.fillRect(n.x | 0, (n.y + 12) | 0, n.w | 0, 18);
+          ctx.fillStyle = cTop;
+          ctx.fillRect((n.x + 14) | 0, n.y | 0, (n.w * 0.65) | 0, 16);
+          ctx.fillRect((n.x + 28) | 0, (n.y - 8) | 0, (n.w * 0.36) | 0, 12);
+        }
+      }
+
+      /* Brume / brouillard */
+      if (brumes.length) {
+        for (const b of brumes) {
+          b.x += b.vx;
+          if (b.x > neigeCv.width + 60) b.x = -b.w - 40;
+          if (b.x < -b.w - 60) b.x = neigeCv.width + 40;
+          const grad = ctx.createRadialGradient(b.x + b.w / 2, b.y, 10, b.x + b.w / 2, b.y, b.w / 2);
+          grad.addColorStop(0, "rgba(225, 236, 242, 0.34)");
+          grad.addColorStop(1, "rgba(225, 236, 242, 0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(b.x, b.y - b.h, b.w, b.h * 2);
+        }
+      }
+
+      /* Rafales de vent */
+      if (rafales.length) {
+        ctx.lineWidth = 2;
+        for (const r of rafales) {
+          r.x += r.vx;
+          if (r.x > neigeCv.width + 40) { r.x = -r.len - 20; r.y = 60 + Math.random() * (neigeCv.height - 120); }
+          ctx.strokeStyle = `rgba(255, 255, 255, ${r.a})`;
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x + r.len, r.y - 4);
+          ctx.stroke();
+        }
+      }
+
+      /* Particules (pluie ou saison) */
+      if (isRain) {
+        ctx.lineWidth = meteo === "orage" ? 1.8 : 1.4;
+        ctx.strokeStyle = meteo === "orage" ? "rgba(186, 224, 255, 0.65)" : "rgba(174, 218, 255, 0.58)";
+        ctx.beginPath();
+        for (const f of flocons) {
+          f.y += f.vy; f.x += f.vx;
+          if (f.y > neigeCv.height + 16) { f.y = -16; f.x = Math.random() * (neigeCv.width + 120); }
+          if (f.x < -20) f.x = neigeCv.width + 10;
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.x + f.vx * 1.4, f.y + f.r);
+        }
+        ctx.stroke();
+      } else {
+        for (const f of flocons) {
+          f.y += f.vy * (isWind ? 1.2 : 1.6);
+          f.x += (f.vx + Math.sin(f.y * 0.02) * 0.35) * 1.6;
+          if (f.y > neigeCv.height + 6) { f.y = -6; f.x = Math.random() * neigeCv.width; }
+          if (f.y < -6) { f.y = neigeCv.height + 6; f.x = Math.random() * neigeCv.width; }
+          if (f.x > neigeCv.width + 6) f.x = -6;
+          if (f.x < -6) f.x = neigeCv.width + 6;
+          ctx.fillStyle = couleur(f); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      /* Éclairs d'orage */
+      if (meteo === "orage") {
+        if (now >= nextEclairAt) {
+          eclairFrames = 5;
+          eclairX = neigeCv.width * (0.15 + Math.random() * 0.7);
+          nextEclairAt = now + 3800 + Math.random() * 5500;
+        }
+        if (eclairFrames > 0) {
+          ctx.fillStyle = `rgba(235, 246, 255, ${eclairFrames * 0.055})`;
+          ctx.fillRect(0, 0, neigeCv.width, neigeCv.height);
+          ctx.strokeStyle = "#fef9c3";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          let lx = eclairX, ly = 0;
+          ctx.moveTo(lx, ly);
+          for (let seg = 0; seg < 6; seg++) {
+            lx += (seg % 2 === 0 ? 18 : -22);
+            ly += neigeCv.height * 0.09;
+            ctx.lineTo(lx, ly);
+          }
+          ctx.stroke();
+          eclairFrames -= 1;
+        }
       }
     };
     neigeRaf = requestAnimationFrame(boucle);
@@ -1426,14 +1574,80 @@
       eventToggleBtn.setAttribute("aria-pressed", String(eventDecoOn));
     }
   };
+  /* ===== Sélecteur de Météo (Beau temps, Nuages, Pluie, Orage, Vent, Brume) ===== */
+  const METEOS = ["clair", "nuages", "pluie", "orage", "vent", "brume"];
+  const METEO_LABELS = {
+    fr: { label: "Météo :", clair: "☀️ Beau temps", nuages: "☁️ Nuages", pluie: "🌧️ Pluie", orage: "⛈️ Orage", vent: "💨 Vent", brume: "🌫️ Brume" },
+    en: { label: "Weather:", clair: "☀️ Clear", nuages: "☁️ Clouds", pluie: "🌧️ Rain", orage: "⛈️ Storm", vent: "💨 Wind", brume: "🌫️ Fog" },
+    es: { label: "Clima:", clair: "☀️ Despejado", nuages: "☁️ Nubes", pluie: "🌧️ Lluvia", orage: "⛈️ Tormenta", vent: "💨 Viento", brume: "🌫️ Niebla" },
+    de: { label: "Wetter:", clair: "☀️ Klar", nuages: "☁️ Wolken", pluie: "🌧️ Regen", orage: "⛈️ Gewitter", vent: "💨 Wind", brume: "🌫️ Nebel" },
+    it: { label: "Meteo:", clair: "☀️ Sereno", nuages: "☁️ Nuvole", pluie: "🌧️ Pioggia", orage: "⛈️ Temporale", vent: "💨 Vento", brume: "🌫️ Nebbia" },
+    pt: { label: "Clima:", clair: "☀️ Limpo", nuages: "☁️ Nuvens", pluie: "🌧️ Chuva", orage: "⛈️ Tempestade", vent: "💨 Vento", brume: "🌫️ Névoa" },
+    ja: { label: "天気：", clair: "☀️ 晴れ", nuages: "☁️ くもり", pluie: "🌧️ 雨", orage: "⛈️ 雷雨", vent: "💨 風", brume: "🌫️ 霧" },
+    zh: { label: "天气：", clair: "☀️ 晴天", nuages: "☁️ 多云", pluie: "🌧️ 下雨", orage: "⛈️ 雷暴", vent: "💨 大风", brume: "🌫️ 薄雾" }
+  };
+
+  try {
+    const savedM = localStorage.getItem("meteo-theme");
+    if (savedM && METEOS.includes(savedM)) meteoCourante = savedM;
+  } catch {}
+
+  let meteoLabelEl = null;
+  const meteoBtns = [];
+  if (barreEvent && barreEvent.parentElement) {
+    const meteoBarre = document.createElement("div");
+    meteoBarre.className = "saison-barre meteo-barre";
+    meteoBarre.setAttribute("role", "group");
+    meteoBarre.setAttribute("aria-label", "Choisir la météo du site");
+    meteoLabelEl = document.createElement("span");
+    meteoLabelEl.className = "saison-label";
+    meteoBarre.appendChild(meteoLabelEl);
+
+    METEOS.forEach((m) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "saison-btn meteo-btn";
+      btn.dataset.meteo = m;
+      btn.addEventListener("click", () => appliquerMeteo(m));
+      meteoBarre.appendChild(btn);
+      meteoBtns.push(btn);
+    });
+    barreEvent.insertAdjacentElement("afterend", meteoBarre);
+  }
+
+  const majLabelsMeteo = () => {
+    const lang = getLangCode();
+    const pack = METEO_LABELS[lang] || METEO_LABELS.fr;
+    if (meteoLabelEl && meteoLabelEl.textContent !== pack.label) meteoLabelEl.textContent = pack.label;
+    meteoBtns.forEach((b) => {
+      const m = b.dataset.meteo;
+      if (pack[m] && b.textContent !== pack[m]) b.textContent = pack[m];
+      const actif = m === meteoCourante;
+      b.classList.toggle("active", actif);
+      b.setAttribute("aria-pressed", String(actif));
+    });
+  };
+
+  const appliquerMeteo = (m) => {
+    const valide = METEOS.includes(m) ? m : "clair";
+    meteoCourante = valide;
+    document.documentElement.dataset.meteo = valide;
+    try { localStorage.setItem("meteo-theme", valide); } catch {}
+    majLabelsMeteo();
+    majParticules(saisonCourante);
+    dessinerCabane(saisonCourante, estNuitCourante);
+  };
+
   document.addEventListener("lang:change", () => {
     majLabelsSaisons();
+    majLabelsMeteo();
     dessinerEventDeco(saisonCourante);
   });
 
   const appliquerSaison = (s) => {
     const valide = SAISONS.includes(s) ? s : "hiver";
     document.documentElement.dataset.saison = valide;
+    document.documentElement.dataset.meteo = meteoCourante;
     try { localStorage.setItem("saison-theme", valide); } catch {}
     saisonBtns.forEach((b) => {
       const actif = b.dataset.saison === valide;
@@ -1450,6 +1664,7 @@
       pierreGif.hidden = false;
     }
     majLabelsSaisons();
+    majLabelsMeteo();
     dessinerSol(valide); dessinerArbres(valide); dessinerMare(valide); dessinerEventDeco(valide); majParticules(valide); majCycleJourNuit(valide); dessinerCabane(valide, estNuitCourante);
   };
   saisonBtns.forEach((b) => b.addEventListener("click", () => appliquerSaison(b.dataset.saison)));

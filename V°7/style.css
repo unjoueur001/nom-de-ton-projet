@@ -2543,3 +2543,10 @@ html.auth-locked body > *:not(#auth-overlay) {
   font-size: 0.88rem;
 }
 .credit-form-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ===== Ambiances Météo (Nuages, Pluie, Orage, Vent, Brume) ===== */
+.meteo-barre { margin-top: 8px; }
+[data-meteo="pluie"] .decor .scene { filter: var(--scene-filtre, none) brightness(0.86) saturate(0.85); }
+[data-meteo="orage"] .decor .scene { filter: var(--scene-filtre, none) brightness(0.68) contrast(1.12) saturate(0.75); }
+[data-meteo="brume"] .decor .scene { filter: var(--scene-filtre, none) brightness(1.04) contrast(0.88) saturate(0.75); }
+[data-meteo="vent"] .arbre { animation-duration: 1.7s !important; }
