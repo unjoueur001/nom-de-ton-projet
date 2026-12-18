@@ -899,9 +899,19 @@ app = FastAPI(title="Site Visits & Accounts API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
 
 
 @app.get("/health")
@@ -1302,8 +1312,19 @@ def delete_notification(notif_id: int, _user: dict = Depends(require_admin_user)
     return {"ok": True}
 
 
+FEEDBACK_RATE: dict[str, list[float]] = {}
+
+
 @app.post("/api/feedback")
-def create_private_feedback(body: PrivateFeedbackBody) -> dict:
+def create_private_feedback(body: PrivateFeedbackBody, request: Request) -> dict:
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown")).split(",")[0].strip()
+    now_f = time.time()
+    recent = [t for t in FEEDBACK_RATE.get(ip, []) if now_f - t < 600]
+    if len(recent) >= 5:
+        raise HTTPException(status_code=429, detail="Trop de messages envoyés. Réessaie dans quelques minutes.")
+    recent.append(now_f)
+    FEEDBACK_RATE[ip] = recent
+
     sender = (body.sender or "Anonyme").strip()[:60] or "Anonyme"
     message = (body.message or "").strip()
     if not message or len(message) > 2000:
@@ -1502,7 +1523,36 @@ def update_page_config(page_key: str, body: PageConfigBody, _user: dict = Depend
         is_public = base["is_public"] if body.is_public is None else bool(body.is_public)
         title = base["title"] if body.title is None else body.title.strip()[:160]
         subtitle = base["subtitle"] if body.subtitle is None else body.subtitle.strip()[:400]
-        blocks = base["blocks"] if body.blocks is None else body.blocks[:80]
+        if body.blocks is None:
+            blocks = base["blocks"]
+        else:
+            blocks = []
+            for raw in body.blocks[:80]:
+                if not isinstance(raw, dict):
+                    continue
+                b_url = str(raw.get("url") or "").strip()[:500]
+                if b_url and not (b_url.startswith("http://") or b_url.startswith("https://")):
+                    b_url = ""
+                b_img = str(raw.get("image") or "").strip()
+                if b_img and not b_img.startswith("data:image/"):
+                    b_img = ""
+                blocks.append({
+                    "id": str(raw.get("id") or "")[:40],
+                    "type": raw.get("type") if raw.get("type") in {"text", "card", "image", "button", "divider"} else "text",
+                    "title": str(raw.get("title") or "")[:160],
+                    "text": str(raw.get("text") or "")[:3000],
+                    "url": b_url,
+                    "image": b_img[:900_000],
+                    "width": raw.get("width") if raw.get("width") in {"sm", "md", "lg", "full"} else "full",
+                    "height": max(0, min(600, int(raw.get("height") or 0))),
+                    "size": raw.get("size") if raw.get("size") in {"sm", "md", "lg", "xl"} else "md",
+                    "align": raw.get("align") if raw.get("align") in {"left", "center", "right"} else "left",
+                    "style": raw.get("style") if raw.get("style") in {"classic", "pixel16", "minecraft", "neon", "glass", "parchment"} else "classic",
+                    "font": raw.get("font") if raw.get("font") in ALLOWED_POST_FONTS else "default",
+                    "anim": raw.get("anim") if raw.get("anim") in {"none", "float", "bounce", "pulse", "fade", "slide", "glow"} else "none",
+                    "bg": str(raw.get("bg") or "") if HEX_COLOR_RE.match(str(raw.get("bg") or "")) else "#ffffff",
+                    "fg": str(raw.get("fg") or "") if HEX_COLOR_RE.match(str(raw.get("fg") or "")) else "#15241e",
+                })
         blocks_json = json.dumps(blocks, ensure_ascii=False)
         if len(blocks_json) > 6_000_000:
             raise HTTPException(status_code=400, detail="La page dépasse la taille maximale autorisée (6 Mo).")
