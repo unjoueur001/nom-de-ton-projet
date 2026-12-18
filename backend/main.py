@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -25,12 +25,20 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 USE_PG = bool(DATABASE_URL and psycopg is not None)
 DB_PATH = Path(os.environ.get("VISITS_DB_PATH", Path(__file__).parent / "visits.db"))
 PSEUDOS_FILE = Path(__file__).parent.parent / "V°7" / "data" / "pseudos.json"
+PASSWORD_PEPPER = os.environ.get("PASSWORD_PEPPER", "portfolio-unjoueur001-pepper-v1")
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,24}$")
 MAX_AVATAR_LEN = 450_000  # ~300 KB en data URI base64
+VALID_PRESETS = {"preset:letter", "preset:pierre", "preset:chat"}
+VALID_STATUSES = {"online", "afk", "dnd", "offline"}
 
 # Défis anti-robot en mémoire : {challenge_id: (expected_answer, expires_at)}
 CHALLENGES: dict[str, tuple[int, float]] = {}
+
+# Limitation anti brute-force sur les connexions : {key: [timestamps]}
+FAILED_LOGINS: dict[str, list[float]] = {}
+MAX_FAILED_ATTEMPTS = 6
+LOCKOUT_WINDOW_SEC = 180
 
 
 def _adapt_sql(sql: str) -> str:
@@ -110,11 +118,15 @@ def init_db() -> None:
                     id SERIAL PRIMARY KEY,
                     username TEXT NOT NULL UNIQUE,
                     password_hash TEXT NOT NULL,
-                    avatar TEXT DEFAULT '',
+                    avatar TEXT DEFAULT 'preset:letter',
+                    status TEXT NOT NULL DEFAULT 'online',
                     visit_count INTEGER NOT NULL DEFAULT 0,
                     created_at BIGINT NOT NULL
                 )
                 """
+            )
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'online'"
             )
             conn.execute(
                 "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username))"
@@ -147,12 +159,16 @@ def init_db() -> None:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
                     password_hash TEXT NOT NULL,
-                    avatar TEXT DEFAULT '',
+                    avatar TEXT DEFAULT 'preset:letter',
+                    status TEXT NOT NULL DEFAULT 'online',
                     visit_count INTEGER NOT NULL DEFAULT 0,
                     created_at INTEGER NOT NULL
                 )
                 """
             )
+            cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+            if "status" not in cols:
+                conn.execute("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'online'")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS sessions (
@@ -167,23 +183,75 @@ def init_db() -> None:
         sync_pseudos_file(conn)
 
 
+def _peppered(password: str) -> bytes:
+    return hmac.new(
+        PASSWORD_PEPPER.encode("utf-8"), password.encode("utf-8"), hashlib.sha256
+    ).digest()
+
+
 def hash_password(password: str) -> str:
-    salt = secrets.token_hex(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 200_000)
-    return f"pbkdf2_sha256$200000${salt}${dk.hex()}"
+    """Hachage renforcé scrypt (memory-hard) + sel 16 octets + poivre serveur."""
+    salt = secrets.token_bytes(16)
+    dk = hashlib.scrypt(_peppered(password), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return f"scrypt$16384$8$1${salt.hex()}${dk.hex()}"
 
 
-def verify_password(password: str, stored: str) -> bool:
+def verify_password(password: str, stored: str) -> tuple[bool, bool]:
+    """Retourne (valide, doit_migrer_vers_scrypt)."""
     try:
-        algo, iterations_s, salt, digest_hex = stored.split("$")
-        if algo != "pbkdf2_sha256":
-            return False
-        dk = hashlib.pbkdf2_hmac(
-            "sha256", password.encode("utf-8"), bytes.fromhex(salt), int(iterations_s)
-        )
-        return hmac.compare_digest(dk.hex(), digest_hex)
+        parts = stored.split("$")
+        if parts[0] == "scrypt" and len(parts) == 6:
+            _, n_s, r_s, p_s, salt_hex, digest_hex = parts
+            dk = hashlib.scrypt(
+                _peppered(password),
+                salt=bytes.fromhex(salt_hex),
+                n=int(n_s),
+                r=int(r_s),
+                p=int(p_s),
+                dklen=32,
+            )
+            return hmac.compare_digest(dk.hex(), digest_hex), False
+        if parts[0] == "pbkdf2_sha256" and len(parts) == 4:
+            _, iterations_s, salt_hex, digest_hex = parts
+            dk = hashlib.pbkdf2_hmac(
+                "sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations_s)
+            )
+            ok = hmac.compare_digest(dk.hex(), digest_hex)
+            return ok, ok
+        return False, False
     except Exception:
-        return False
+        return False, False
+
+
+def validate_password_strength(password: str) -> None:
+    if len(password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Le mot de passe doit contenir au moins 8 caractères.",
+        )
+    if not any(c.islower() for c in password) or not any(c.isupper() for c in password) or not any(c.isdigit() for c in password):
+        raise HTTPException(
+            status_code=400,
+            detail="Le mot de passe doit contenir au moins 1 majuscule, 1 minuscule et 1 chiffre.",
+        )
+
+
+def check_rate_limit(key: str) -> None:
+    now = time.time()
+    attempts = [t for t in FAILED_LOGINS.get(key, []) if now - t < LOCKOUT_WINDOW_SEC]
+    FAILED_LOGINS[key] = attempts
+    if len(attempts) >= MAX_FAILED_ATTEMPTS:
+        raise HTTPException(
+            status_code=429,
+            detail="Trop de tentatives échouées. Réessaie dans 3 minutes.",
+        )
+
+
+def record_failed_login(key: str) -> None:
+    now = time.time()
+    attempts = [t for t in FAILED_LOGINS.get(key, []) if now - t < LOCKOUT_WINDOW_SEC]
+    attempts.append(now)
+    FAILED_LOGINS[key] = attempts
 
 
 def validate_username(username: str) -> str:
@@ -198,12 +266,21 @@ def validate_username(username: str) -> str:
 
 def validate_avatar(avatar: Optional[str]) -> str:
     if not avatar:
-        return ""
+        return "preset:letter"
+    if avatar in VALID_PRESETS:
+        return avatar
     if not avatar.startswith("data:image/"):
         raise HTTPException(status_code=400, detail="Format d'image invalide.")
     if len(avatar) > MAX_AVATAR_LEN:
         raise HTTPException(status_code=400, detail="Image trop lourde (300 Ko max).")
     return avatar
+
+
+def validate_status(status: str) -> str:
+    s = status.strip().lower()
+    if s not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail="Statut invalide.")
+    return s
 
 
 def cleanup_challenges() -> None:
@@ -246,7 +323,8 @@ def user_payload(row: dict) -> dict:
     return {
         "id": row["id"],
         "username": row["username"],
-        "avatar": row["avatar"] or "",
+        "avatar": row["avatar"] or "preset:letter",
+        "status": row.get("status") or "online",
         "visit_count": row["visit_count"],
         "created_at": row["created_at"],
     }
@@ -275,7 +353,7 @@ def get_current_user(authorization: Optional[str] = Header(default=None)) -> dic
 class RegisterBody(BaseModel):
     username: str
     password: str
-    avatar: Optional[str] = ""
+    avatar: Optional[str] = "preset:letter"
     challenge_id: str
     challenge_answer: str
 
@@ -290,8 +368,13 @@ class LoginBody(BaseModel):
 class ProfileUpdateBody(BaseModel):
     username: Optional[str] = None
     avatar: Optional[str] = None
+    status: Optional[str] = None
     current_password: Optional[str] = None
     new_password: Optional[str] = None
+
+
+class StatusBody(BaseModel):
+    status: str
 
 
 @asynccontextmanager
@@ -356,10 +439,7 @@ def check_username(username: str) -> dict[str, bool]:
 def register(body: RegisterBody) -> dict:
     verify_challenge(body.challenge_id, body.challenge_answer)
     username = validate_username(body.username)
-    if len(body.password) < 6:
-        raise HTTPException(
-            status_code=400, detail="Le mot de passe doit faire au moins 6 caractères."
-        )
+    validate_password_strength(body.password)
     avatar = validate_avatar(body.avatar)
     pw_hash = hash_password(body.password)
     now = int(time.time())
@@ -373,14 +453,14 @@ def register(body: RegisterBody) -> dict:
         if USE_PG:
             inserted = db_fetchone(
                 conn,
-                "INSERT INTO users (username, password_hash, avatar, visit_count, created_at) VALUES (?, ?, ?, 1, ?) RETURNING id",
+                "INSERT INTO users (username, password_hash, avatar, status, visit_count, created_at) VALUES (?, ?, ?, 'online', 1, ?) RETURNING id",
                 (username, pw_hash, avatar, now),
             )
             user_id = inserted["id"]
         else:
             cur = db_execute(
                 conn,
-                "INSERT INTO users (username, password_hash, avatar, visit_count, created_at) VALUES (?, ?, ?, 1, ?)",
+                "INSERT INTO users (username, password_hash, avatar, status, visit_count, created_at) VALUES (?, ?, ?, 'online', 1, ?)",
                 (username, pw_hash, avatar, now),
             )
             user_id = cur.lastrowid
@@ -392,16 +472,36 @@ def register(body: RegisterBody) -> dict:
 
 
 @app.post("/api/auth/login")
-def login(body: LoginBody) -> dict:
+def login(body: LoginBody, request: Request) -> dict:
     verify_challenge(body.challenge_id, body.challenge_answer)
     username = body.username.strip()
+    rate_key = f"{request.client.host if request.client else 'unknown'}:{username.lower()}"
+    check_rate_limit(rate_key)
+
     with get_db() as conn:
         user = db_fetchone(
             conn, "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username,)
         )
-        if not user or not verify_password(body.password, user["password_hash"]):
+        ok, should_upgrade = (
+            verify_password(body.password, user["password_hash"]) if user else (False, False)
+        )
+        if not user or not ok:
+            record_failed_login(rate_key)
             raise HTTPException(status_code=401, detail="Pseudo ou mot de passe incorrect.")
-        db_execute(conn, "UPDATE users SET visit_count = visit_count + 1 WHERE id = ?", (user["id"],))
+
+        FAILED_LOGINS.pop(rate_key, None)
+        if should_upgrade:
+            db_execute(
+                conn,
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (hash_password(body.password), user["id"]),
+            )
+        new_status = user.get("status") if user.get("status") in {"online", "afk", "dnd"} else "online"
+        db_execute(
+            conn,
+            "UPDATE users SET visit_count = visit_count + 1, status = ? WHERE id = ?",
+            (new_status, user["id"]),
+        )
         token = create_session(conn, user["id"])
         user = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
 
@@ -413,6 +513,9 @@ def logout(authorization: Optional[str] = Header(default=None)) -> dict[str, boo
     if authorization and authorization.startswith("Bearer "):
         token = authorization[7:].strip()
         with get_db() as conn:
+            row = db_fetchone(conn, "SELECT user_id FROM sessions WHERE token = ?", (token,))
+            if row:
+                db_execute(conn, "UPDATE users SET status = 'offline' WHERE id = ?", (row["user_id"],))
             db_execute(conn, "DELETE FROM sessions WHERE token = ?", (token,))
     return {"ok": True}
 
@@ -430,12 +533,22 @@ def record_user_visit(user: dict = Depends(get_current_user)) -> dict:
     return {"user": user_payload(updated)}
 
 
+@app.patch("/api/auth/status")
+def update_status(body: StatusBody, user: dict = Depends(get_current_user)) -> dict:
+    new_status = validate_status(body.status)
+    with get_db() as conn:
+        db_execute(conn, "UPDATE users SET status = ? WHERE id = ?", (new_status, user["id"]))
+        updated = db_fetchone(conn, "SELECT * FROM users WHERE id = ?", (user["id"],))
+    return {"user": user_payload(updated)}
+
+
 @app.patch("/api/auth/profile")
 def update_profile(
     body: ProfileUpdateBody, user: dict = Depends(get_current_user)
 ) -> dict:
     new_username = user["username"]
-    new_avatar = user["avatar"] or ""
+    new_avatar = user["avatar"] or "preset:letter"
+    new_status = user.get("status") or "online"
     new_hash = user["password_hash"]
     username_changed = False
 
@@ -446,12 +559,13 @@ def update_profile(
     if body.avatar is not None:
         new_avatar = validate_avatar(body.avatar)
 
+    if body.status is not None:
+        new_status = validate_status(body.status)
+
     if body.new_password:
-        if len(body.new_password) < 6:
-            raise HTTPException(
-                status_code=400, detail="Le nouveau mot de passe doit faire au moins 6 caractères."
-            )
-        if not body.current_password or not verify_password(body.current_password, user["password_hash"]):
+        validate_password_strength(body.new_password)
+        ok, _ = verify_password(body.current_password or "", user["password_hash"])
+        if not body.current_password or not ok:
             raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect.")
         new_hash = hash_password(body.new_password)
 
@@ -466,8 +580,8 @@ def update_profile(
                 raise HTTPException(status_code=409, detail="Ce pseudo est déjà pris.")
         db_execute(
             conn,
-            "UPDATE users SET username = ?, avatar = ?, password_hash = ? WHERE id = ?",
-            (new_username, new_avatar, new_hash, user["id"]),
+            "UPDATE users SET username = ?, avatar = ?, status = ?, password_hash = ? WHERE id = ?",
+            (new_username, new_avatar, new_status, new_hash, user["id"]),
         )
         if username_changed:
             sync_pseudos_file(conn)

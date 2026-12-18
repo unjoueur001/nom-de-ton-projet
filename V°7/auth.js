@@ -4,12 +4,63 @@
   const API_BASE = window.VISITS_API_URL || (EST_LOCAL ? "http://127.0.0.1:8000" : "https://portfolio-visits-api.onrender.com");
   const TOKEN_KEY = "portfolio-auth-token";
   const VISIT_MARK = "portfolio-user-visit-counted";
+  const AFK_DELAY_MS = 120_000; /* 2 min d'inactivité -> passe automatiquement en AFK (orange) */
+
+  const STATUS_LABELS = {
+    online: "En ligne",
+    afk: "AFK (absent)",
+    dnd: "Ne pas déranger",
+    offline: "Hors ligne"
+  };
+
+  /* Génère une icône pixel-art du chat orange en data URL pour l'avatar par défaut "Le chat" */
+  const buildChatAvatarDataUrl = () => {
+    const cv = document.createElement("canvas");
+    cv.width = 16; cv.height = 16;
+    const g = cv.getContext("2d");
+    const C = { D: "#b8530f", M: "#ec7d1c", O: "#f7a440", W: "#ffe2b8", P: "#e8837c", E: "#3b1d0a" };
+    const art = [
+      "................",
+      "..DD......DD....",
+      "..DMD....DMD....",
+      "..DMMDDDDMMD....",
+      ".DOOOMOOMOOOD...",
+      ".DOOOOOOOOOOD...",
+      ".DOEOWWWOWOED...",
+      ".DOOWWPPWWOOD...",
+      ".DOOWWWWWWOOD...",
+      "..DOOOOOOOOD....",
+      "..DOOWWWWOOD....",
+      "..DMOOOOOOMD....",
+      ".DMOOOOOOOOMD...",
+      ".DMWWOMMOWWMD...",
+      "..DDDDDDDDDD....",
+      "................"
+    ];
+    g.fillStyle = "#e6f4ec";
+    g.fillRect(0, 0, 16, 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const col = C[art[y][x]];
+      if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+    }
+    return cv.toDataURL();
+  };
+  const CHAT_AVATAR_URL = buildChatAvatarDataUrl();
+
+  const getPierreAvatarSrc = () => {
+    const s = document.documentElement.dataset.saison || "hiver";
+    const map = { hiver: "pierre-hiver.gif", printemps: "pierre-printemps.gif", ete: "pierre-ete.gif", automne: "pierre-automne.gif" };
+    return map[s] || "pierre-hiver.gif";
+  };
 
   let currentUser = null;
   let challengeId = "";
-  let mode = "login"; /* "login" | "register" */
-  let registerAvatarData = "";
-  let profileAvatarData = null;
+  let mode = "login";
+  let registerAvatarValue = "preset:letter";
+  let profileAvatarValue = null;
+  let effectiveStatus = "offline";
+  let preferredStatus = "online";
+  let afkTimer = null;
 
   /* Masque immédiatement le site sur fond blanc tant que la connexion n'est pas validée */
   document.documentElement.classList.add("auth-locked");
@@ -52,6 +103,20 @@
     return data;
   };
 
+  const evaluatePassword = (pw) => {
+    const checks = {
+      len: pw.length >= 8,
+      upper: /[A-Z]/.test(pw),
+      lower: /[a-z]/.test(pw),
+      digit: /\d/.test(pw),
+      special: /[^A-Za-z0-9]/.test(pw)
+    };
+    const score = [checks.len, checks.upper, checks.lower, checks.digit, checks.special].filter(Boolean).length;
+    const valid = checks.len && checks.upper && checks.lower && checks.digit;
+    const label = !pw ? "" : score <= 2 ? "Faible" : score === 3 ? "Moyen" : score === 4 ? "Bon" : "Très fort";
+    return { score, valid, label };
+  };
+
   /* ===== Construction de l'écran de connexion (fond blanc + anti-robot) ===== */
   const overlay = document.createElement("div");
   overlay.id = "auth-overlay";
@@ -79,13 +144,31 @@
 
         <div class="auth-field">
           <label for="auth-password">Mot de passe</label>
-          <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="6" required placeholder="6 caractères minimum">
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 car. min, 1 maj., 1 min., 1 chiffre">
+          <div id="auth-pw-meter" class="pw-meter auth-register-only" hidden>
+            <div class="pw-bar"><span id="auth-pw-fill"></span></div>
+            <span id="auth-pw-label" class="auth-hint">8 car. min · 1 majuscule · 1 minuscule · 1 chiffre</span>
+          </div>
         </div>
 
         <div class="auth-field auth-register-only" hidden>
-          <label for="auth-avatar">Image de profil (optionnel)</label>
+          <label>Image de profil par défaut (ou importe la tienne)</label>
+          <div class="avatar-presets" id="auth-presets" role="radiogroup" aria-label="Choisir un avatar par défaut">
+            <button type="button" class="avatar-preset active" data-preset="preset:letter">
+              <span class="preset-thumb" data-thumb="letter">A</span>
+              <span>Lettre</span>
+            </button>
+            <button type="button" class="avatar-preset" data-preset="preset:pierre">
+              <span class="preset-thumb"><img src="${getPierreAvatarSrc()}" alt="Pierre" class="pixel-img"></span>
+              <span>Pierre</span>
+            </button>
+            <button type="button" class="avatar-preset" data-preset="preset:chat">
+              <span class="preset-thumb"><img src="${CHAT_AVATAR_URL}" alt="Le chat" class="pixel-img"></span>
+              <span>Le chat</span>
+            </button>
+          </div>
           <div class="auth-avatar-row">
-            <div id="auth-avatar-preview" class="auth-avatar-circle" aria-hidden="true">?</div>
+            <div id="auth-avatar-preview" class="auth-avatar-circle" aria-hidden="true">A</div>
             <input id="auth-avatar" type="file" accept="image/*">
           </div>
         </div>
@@ -120,21 +203,49 @@
     </div>
 
     <div class="profil-summary">
-      <div id="profil-avatar-big" class="profil-avatar-big"></div>
+      <div class="avatar-status-wrap avatar-status-big">
+        <div id="profil-avatar-big" class="profil-avatar-big"></div>
+        <span id="profil-dot-big" class="status-dot status-online" title="En ligne"></span>
+      </div>
       <div>
         <strong id="profil-name-big" class="profil-name-big"></strong>
+        <p class="profil-status-line" id="profil-status-text">En ligne</p>
         <p class="profil-visits">Visites sur ce site : <strong id="profil-visit-count">0</strong></p>
       </div>
     </div>
 
     <form id="profil-form" class="auth-form">
       <div class="auth-field">
+        <label>Mon statut</label>
+        <div class="status-picker" id="profil-status-picker" role="radiogroup" aria-label="Choisir mon statut">
+          <button type="button" class="status-choice" data-status="online"><span class="status-dot status-online"></span>En ligne</button>
+          <button type="button" class="status-choice" data-status="afk"><span class="status-dot status-afk"></span>AFK</button>
+          <button type="button" class="status-choice" data-status="dnd"><span class="status-dot status-dnd"></span>Ne pas déranger</button>
+          <button type="button" class="status-choice" data-status="offline"><span class="status-dot status-offline"></span>Hors ligne</button>
+        </div>
+      </div>
+
+      <div class="auth-field">
         <label for="profil-username">Changer de pseudo</label>
         <input id="profil-username" type="text" minlength="3" maxlength="24" required>
       </div>
 
       <div class="auth-field">
-        <label for="profil-avatar-input">Changer l'image de profil</label>
+        <label>Image de profil (par défaut ou personnalisée)</label>
+        <div class="avatar-presets" id="profil-presets" role="radiogroup" aria-label="Choisir un avatar par défaut">
+          <button type="button" class="avatar-preset" data-preset="preset:letter">
+            <span class="preset-thumb" data-thumb="letter">A</span>
+            <span>Lettre</span>
+          </button>
+          <button type="button" class="avatar-preset" data-preset="preset:pierre">
+            <span class="preset-thumb"><img src="${getPierreAvatarSrc()}" alt="Pierre" class="pixel-img"></span>
+            <span>Pierre</span>
+          </button>
+          <button type="button" class="avatar-preset" data-preset="preset:chat">
+            <span class="preset-thumb"><img src="${CHAT_AVATAR_URL}" alt="Le chat" class="pixel-img"></span>
+            <span>Le chat</span>
+          </button>
+        </div>
         <input id="profil-avatar-input" type="file" accept="image/*">
       </div>
 
@@ -144,8 +255,8 @@
       </div>
 
       <div class="auth-field">
-        <label for="profil-new-pw">Nouveau mot de passe</label>
-        <input id="profil-new-pw" type="password" autocomplete="new-password" minlength="6" placeholder="6 caractères minimum">
+        <label for="profil-new-pw">Nouveau mot de passe (8 car. min, 1 maj., 1 min., 1 chiffre)</label>
+        <input id="profil-new-pw" type="password" autocomplete="new-password" minlength="8" placeholder="Ex: MonSite2026!">
       </div>
 
       <p id="profil-msg" class="auth-hint" role="status" aria-live="polite"></p>
@@ -157,18 +268,66 @@
     </form>
   `;
 
-  const renderAvatarInto = (el, user) => {
-    if (!el || !user) return;
+  const renderAvatarInto = (el, avatarValue, username) => {
+    if (!el) return;
     el.replaceChildren();
-    if (user.avatar) {
+    const val = avatarValue || "preset:letter";
+    if (val === "preset:pierre") {
       const img = document.createElement("img");
-      img.src = user.avatar;
-      img.alt = `Avatar de ${user.username}`;
+      img.src = getPierreAvatarSrc();
+      img.alt = "Avatar Pierre";
+      img.className = "pixel-img";
+      el.append(img);
+    } else if (val === "preset:chat") {
+      const img = document.createElement("img");
+      img.src = CHAT_AVATAR_URL;
+      img.alt = "Avatar Le chat";
+      img.className = "pixel-img";
+      el.append(img);
+    } else if (val.startsWith("data:image/")) {
+      const img = document.createElement("img");
+      img.src = val;
+      img.alt = `Avatar de ${username || ""}`;
       el.append(img);
     } else {
-      el.textContent = (user.username || "?").slice(0, 1).toUpperCase();
+      el.textContent = (username || "?").trim().slice(0, 1).toUpperCase() || "?";
     }
   };
+
+  const applyStatusDots = (status) => {
+    effectiveStatus = status || "offline";
+    const label = STATUS_LABELS[effectiveStatus] || "Hors ligne";
+    const cls = `status-dot status-${effectiveStatus}`;
+    const navDot = navProfilBtn?.querySelector(".status-dot");
+    if (navDot) { navDot.className = cls; navDot.title = label; }
+    const bigDot = profileDlg.querySelector("#profil-dot-big");
+    if (bigDot) { bigDot.className = cls; bigDot.title = label; }
+    const txt = profileDlg.querySelector("#profil-status-text");
+    if (txt) txt.textContent = label;
+    profileDlg.querySelectorAll(".status-choice").forEach((b) => {
+      b.classList.toggle("active", b.dataset.status === effectiveStatus);
+    });
+  };
+
+  /* Détection AFK automatique après 2 min sans activité si l'utilisateur est en ligne */
+  const resetAfkTimer = () => {
+    if (!currentUser) return;
+    clearTimeout(afkTimer);
+    if (preferredStatus === "online" && effectiveStatus === "afk") {
+      applyStatusDots("online");
+      apiFetch("/api/auth/status", { method: "PATCH", body: JSON.stringify({ status: "online" }) }).catch(() => {});
+    }
+    if (preferredStatus === "online") {
+      afkTimer = setTimeout(() => {
+        if (!currentUser || preferredStatus !== "online") return;
+        applyStatusDots("afk");
+        apiFetch("/api/auth/status", { method: "PATCH", body: JSON.stringify({ status: "afk" }) }).catch(() => {});
+      }, AFK_DELAY_MS);
+    }
+  };
+  ["pointerdown", "keydown", "scroll", "mousemove"].forEach((ev) => {
+    addEventListener(ev, resetAfkTimer, { passive: true });
+  });
 
   /* ===== Bouton "Profil" dans la barre de navigation sur toutes les pages ===== */
   let navProfilBtn = null;
@@ -183,15 +342,24 @@
       navProfilBtn.id = "nav-profil-btn";
       navProfilBtn.className = "nav-profil-btn";
       navProfilBtn.setAttribute("aria-haspopup", "dialog");
-      navProfilBtn.innerHTML = `<span class="nav-profil-avatar" aria-hidden="true"></span><span>Profil</span>`;
+      navProfilBtn.innerHTML = `<span class="avatar-status-wrap"><span class="nav-profil-avatar" aria-hidden="true"></span><span class="status-dot status-offline" aria-hidden="true"></span></span><span>Profil</span>`;
       navProfilBtn.addEventListener("click", openProfileModal);
       li.append(navProfilBtn);
       navLinks.append(li);
     }
     if (currentUser) {
-      renderAvatarInto(navProfilBtn.querySelector(".nav-profil-avatar"), currentUser);
-      navProfilBtn.setAttribute("aria-label", `Ouvrir le profil de ${currentUser.username}`);
+      renderAvatarInto(navProfilBtn.querySelector(".nav-profil-avatar"), currentUser.avatar, currentUser.username);
+      applyStatusDots(effectiveStatus);
+      navProfilBtn.setAttribute("aria-label", `Ouvrir le profil de ${currentUser.username} (${STATUS_LABELS[effectiveStatus]})`);
+    } else {
+      applyStatusDots("offline");
     }
+  };
+
+  const highlightPreset = (container, value) => {
+    container?.querySelectorAll(".avatar-preset").forEach((b) => {
+      b.classList.toggle("active", b.dataset.preset === value);
+    });
   };
 
   const openProfileModal = async () => {
@@ -200,7 +368,10 @@
       const data = await apiFetch("/api/auth/me");
       currentUser = data.user;
     } catch {}
-    renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser);
+    const letter = (currentUser.username || "?").slice(0, 1).toUpperCase();
+    const letterThumb = profileDlg.querySelector('[data-thumb="letter"]');
+    if (letterThumb) letterThumb.textContent = letter;
+    renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser.avatar, currentUser.username);
     profileDlg.querySelector("#profil-name-big").textContent = currentUser.username;
     profileDlg.querySelector("#profil-visit-count").textContent = String(currentUser.visit_count);
     profileDlg.querySelector("#profil-username").value = currentUser.username;
@@ -208,19 +379,28 @@
     profileDlg.querySelector("#profil-new-pw").value = "";
     profileDlg.querySelector("#profil-avatar-input").value = "";
     profileDlg.querySelector("#profil-msg").textContent = "";
-    profileAvatarData = null;
+    profileAvatarValue = null;
+    highlightPreset(profileDlg.querySelector("#profil-presets"), currentUser.avatar);
+    applyStatusDots(effectiveStatus);
     profileDlg.showModal();
   };
 
   const unlockSite = (user) => {
     currentUser = user;
+    preferredStatus = user.status || "online";
+    effectiveStatus = preferredStatus;
     document.documentElement.classList.remove("auth-locked");
     overlay.hidden = true;
     ensureNavProfileButton();
+    applyStatusDots(effectiveStatus);
+    resetAfkTimer();
   };
 
   const lockSite = () => {
     currentUser = null;
+    clearTimeout(afkTimer);
+    preferredStatus = "offline";
+    applyStatusDots("offline");
     document.documentElement.classList.add("auth-locked");
     overlay.hidden = false;
     loadChallenge();
@@ -250,8 +430,11 @@
     const userInput = overlay.querySelector("#auth-username");
     const hintEl = overlay.querySelector("#auth-username-hint");
     const pwInput = overlay.querySelector("#auth-password");
+    const pwFill = overlay.querySelector("#auth-pw-fill");
+    const pwLabel = overlay.querySelector("#auth-pw-label");
     const avatarInput = overlay.querySelector("#auth-avatar");
     const avatarPreview = overlay.querySelector("#auth-avatar-preview");
+    const authPresets = overlay.querySelector("#auth-presets");
 
     const switchMode = (newMode) => {
       mode = newMode;
@@ -269,12 +452,30 @@
     };
     tabs.forEach((t) => t.addEventListener("click", () => switchMode(t.dataset.mode)));
 
-    /* Vérification disponibilité du pseudo en direct lors de l'inscription */
+    /* Indicateur de robustesse du mot de passe en direct */
+    pwInput.addEventListener("input", () => {
+      if (mode !== "register") return;
+      const res = evaluatePassword(pwInput.value);
+      const pct = Math.min(100, res.score * 20);
+      pwFill.style.width = `${pct}%`;
+      pwFill.dataset.level = res.score <= 2 ? "weak" : res.score === 3 ? "mid" : "strong";
+      pwLabel.textContent = pwInput.value
+        ? `Sécurité : ${res.label}${res.valid ? " ✓" : " (8 car., 1 maj., 1 min., 1 chiffre)"}`
+        : "8 car. min · 1 majuscule · 1 minuscule · 1 chiffre";
+      pwLabel.dataset.state = res.valid ? "ok" : "err";
+    });
+
+    /* Disponibilité du pseudo + mise à jour de l'initiale sur l'avatar Lettre */
     let checkTimer = null;
     userInput.addEventListener("input", () => {
+      const val = userInput.value.trim();
+      const first = (val.slice(0, 1) || "A").toUpperCase();
+      const thumb = authPresets.querySelector('[data-thumb="letter"]');
+      if (thumb) thumb.textContent = first;
+      if (registerAvatarValue === "preset:letter") renderAvatarInto(avatarPreview, "preset:letter", val || "A");
+
       clearTimeout(checkTimer);
       if (mode !== "register") { hintEl.textContent = ""; return; }
-      const val = userInput.value.trim();
       if (val.length < 3) { hintEl.textContent = "3 caractères minimum."; hintEl.dataset.state = "err"; return; }
       checkTimer = setTimeout(async () => {
         try {
@@ -286,16 +487,23 @@
       }, 280);
     });
 
+    /* Sélection d'un avatar par défaut à l'inscription */
+    authPresets.querySelectorAll(".avatar-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        registerAvatarValue = b.dataset.preset;
+        avatarInput.value = "";
+        highlightPreset(authPresets, registerAvatarValue);
+        renderAvatarInto(avatarPreview, registerAvatarValue, userInput.value.trim() || "A");
+      });
+    });
+
     avatarInput.addEventListener("change", async () => {
       const f = avatarInput.files?.[0];
-      if (!f) { registerAvatarData = ""; avatarPreview.textContent = "?"; return; }
+      if (!f) return;
       try {
-        registerAvatarData = await resizeImageToDataUrl(f);
-        avatarPreview.replaceChildren();
-        const img = document.createElement("img");
-        img.src = registerAvatarData;
-        img.alt = "Aperçu avatar";
-        avatarPreview.append(img);
+        registerAvatarValue = await resizeImageToDataUrl(f);
+        highlightPreset(authPresets, "");
+        renderAvatarInto(avatarPreview, registerAvatarValue, userInput.value.trim());
       } catch (e) {
         errEl.textContent = e.message;
       }
@@ -306,18 +514,23 @@
     overlay.querySelector("#auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       errEl.textContent = "";
-      const human = overlay.querySelector("#auth-human").checked;
-      if (!human) { errEl.textContent = "Coche la case « Je ne suis pas un robot »."; return; }
-
+      if (!overlay.querySelector("#auth-human").checked) {
+        errEl.textContent = "Coche la case « Je ne suis pas un robot ».";
+        return;
+      }
       const username = userInput.value.trim();
       const password = pwInput.value;
+      if (mode === "register" && !evaluatePassword(password).valid) {
+        errEl.textContent = "Le mot de passe doit faire 8 caractères min. avec 1 majuscule, 1 minuscule et 1 chiffre.";
+        return;
+      }
       const challenge_answer = overlay.querySelector("#auth-answer").value.trim();
       submitBtn.disabled = true;
 
       try {
         const endpoint = mode === "register" ? "/api/auth/register" : "/api/auth/login";
         const payload = { username, password, challenge_id: challengeId, challenge_answer };
-        if (mode === "register" && registerAvatarData) payload.avatar = registerAvatarData;
+        if (mode === "register") payload.avatar = registerAvatarValue;
         const data = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
         setToken(data.token);
         try { sessionStorage.setItem(VISIT_MARK, "1"); } catch {}
@@ -330,17 +543,47 @@
       }
     });
 
-    /* Gestion de la modale Profil */
+    /* ===== Gestion de la modale Profil ===== */
     profileDlg.querySelector("#profil-close").addEventListener("click", () => profileDlg.close());
     profileDlg.addEventListener("click", (e) => { if (e.target === profileDlg) profileDlg.close(); });
+
+    /* Changement de statut en un clic */
+    profileDlg.querySelectorAll(".status-choice").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const s = b.dataset.status;
+        preferredStatus = s;
+        applyStatusDots(s);
+        resetAfkTimer();
+        try {
+          const data = await apiFetch("/api/auth/status", { method: "PATCH", body: JSON.stringify({ status: s }) });
+          currentUser = data.user;
+          ensureNavProfileButton();
+        } catch {}
+      });
+    });
+
+    /* Choix d'avatar par défaut dans Profil */
+    const profilPresets = profileDlg.querySelector("#profil-presets");
+    profilPresets.querySelectorAll(".avatar-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        profileAvatarValue = b.dataset.preset;
+        profileDlg.querySelector("#profil-avatar-input").value = "";
+        highlightPreset(profilPresets, profileAvatarValue);
+        renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), profileAvatarValue, currentUser?.username);
+        const msg = profileDlg.querySelector("#profil-msg");
+        msg.textContent = "Avatar sélectionné. Clique sur Enregistrer.";
+        msg.dataset.state = "ok";
+      });
+    });
 
     profileDlg.querySelector("#profil-avatar-input").addEventListener("change", async (e) => {
       const f = e.target.files?.[0];
       const msg = profileDlg.querySelector("#profil-msg");
-      if (!f) { profileAvatarData = null; return; }
+      if (!f) { profileAvatarValue = null; return; }
       try {
-        profileAvatarData = await resizeImageToDataUrl(f);
-        renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), { username: currentUser.username, avatar: profileAvatarData });
+        profileAvatarValue = await resizeImageToDataUrl(f);
+        highlightPreset(profilPresets, "");
+        renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), profileAvatarValue, currentUser?.username);
         msg.textContent = "Image prête. Clique sur Enregistrer.";
         msg.dataset.state = "ok";
       } catch (err) {
@@ -353,17 +596,28 @@
       e.preventDefault();
       const msg = profileDlg.querySelector("#profil-msg");
       msg.textContent = "";
-      const body = { username: profileDlg.querySelector("#profil-username").value.trim() };
-      if (profileAvatarData !== null) body.avatar = profileAvatarData;
+      const body = {
+        username: profileDlg.querySelector("#profil-username").value.trim(),
+        status: preferredStatus
+      };
+      if (profileAvatarValue !== null) body.avatar = profileAvatarValue;
       const curPw = profileDlg.querySelector("#profil-cur-pw").value;
       const newPw = profileDlg.querySelector("#profil-new-pw").value;
-      if (newPw) { body.current_password = curPw; body.new_password = newPw; }
+      if (newPw) {
+        if (!evaluatePassword(newPw).valid) {
+          msg.textContent = "Nouveau mot de passe trop faible (8 car., 1 maj., 1 min., 1 chiffre).";
+          msg.dataset.state = "err";
+          return;
+        }
+        body.current_password = curPw;
+        body.new_password = newPw;
+      }
 
       try {
         const data = await apiFetch("/api/auth/profile", { method: "PATCH", body: JSON.stringify(body) });
         currentUser = data.user;
-        profileAvatarData = null;
-        renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser);
+        profileAvatarValue = null;
+        renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser.avatar, currentUser.username);
         profileDlg.querySelector("#profil-name-big").textContent = currentUser.username;
         profileDlg.querySelector("#profil-cur-pw").value = "";
         profileDlg.querySelector("#profil-new-pw").value = "";
