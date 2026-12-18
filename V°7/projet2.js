@@ -339,11 +339,10 @@
     return card;
   };
 
-  /* ===== Chargement des posts depuis l'API Render + data/publications.json ===== */
+  /* ===== Chargement des posts uniquement depuis l'API Render (tous supprimables par Unjoueur001) ===== */
   const renderAllPosts = async () => {
     if (!officialList) return;
     let apiPosts = [];
-    let jsonPosts = [];
 
     try {
       const res = await fetch(`${API_BASE}/api/posts`, { cache: "no-store" });
@@ -353,29 +352,7 @@
       }
     } catch {}
 
-    try {
-      const res = await fetch("data/publications.json", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          jsonPosts = data.map((item) => ({
-            id: item.id,
-            author: "Unjoueur001",
-            title: item.titre,
-            category: item.categorie,
-            description: item.description,
-            date: item.date,
-            attachments: [
-              ...(item.images || []).map((im) => ({ kind: "image", name: im.alt || "Image", url: im.src })),
-              ...(item.fichiers || []).map((f) => ({ kind: "file", name: f.label || f.url, url: f.url })),
-              ...(item.liens || []).map((l) => ({ kind: "link", name: l.label || l.url, url: l.url }))
-            ]
-          }));
-        }
-      }
-    } catch {}
-
-    const total = apiPosts.length + jsonPosts.length;
+    const total = apiPosts.length;
     if (officialCount) {
       officialCount.textContent = `${total} publication${total > 1 ? "s" : ""}`;
     }
@@ -387,7 +364,6 @@
     }
 
     apiPosts.forEach((p) => officialList.append(buildPostCard(p, true)));
-    jsonPosts.forEach((p) => officialList.append(buildPostCard(p, false)));
   };
 
   syncStudioVisibility(getCurrentUser());
