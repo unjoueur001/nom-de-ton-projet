@@ -1167,8 +1167,8 @@
   }
 
   let eventToggleBtn = null;
-  const saisonBarre = $(".saison-barre");
-  if (saisonBarre) {
+  const barreEvent = $(".saison-barre");
+  if (barreEvent) {
     eventToggleBtn = document.createElement("button");
     eventToggleBtn.type = "button";
     eventToggleBtn.id = "event-toggle-btn";
@@ -1179,7 +1179,7 @@
       majLabelsSaisons();
       dessinerEventDeco(saisonCourante);
     });
-    saisonBarre.appendChild(eventToggleBtn);
+    barreEvent.appendChild(eventToggleBtn);
   }
 
   const dessinerEventDeco = (saison) => {
@@ -1309,10 +1309,10 @@
     const map = eventDecoOn ? pack.event : pack.normal;
     saisonBtns.forEach((b) => {
       const s = b.dataset.saison;
-      if (map[s]) b.textContent = map[s];
+      if (map[s] && b.textContent !== map[s]) b.textContent = map[s];
     });
     if (eventToggleBtn) {
-      eventToggleBtn.textContent = pack.toggle;
+      if (eventToggleBtn.textContent !== pack.toggle) eventToggleBtn.textContent = pack.toggle;
       eventToggleBtn.classList.toggle("active", eventDecoOn);
       eventToggleBtn.setAttribute("aria-pressed", String(eventDecoOn));
     }

@@ -311,6 +311,7 @@
   ].join(", ");
 
   let applyingLang = false;
+  let lastEmittedLang = "";
   const applyLanguage = (lang) => {
     currentLang = SUPPORTED_LANGS.includes(lang) ? lang : "fr";
     document.documentElement.lang = currentLang;
@@ -351,7 +352,10 @@
     } finally {
       applyingLang = false;
     }
-    document.dispatchEvent(new CustomEvent("lang:change", { detail: { lang: currentLang } }));
+    if (lastEmittedLang !== currentLang) {
+      lastEmittedLang = currentLang;
+      document.dispatchEvent(new CustomEvent("lang:change", { detail: { lang: currentLang } }));
+    }
   };
 
   /* ========================================================================
