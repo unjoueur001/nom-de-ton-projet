@@ -1182,6 +1182,9 @@
     barreEvent.appendChild(eventToggleBtn);
   }
 
+  let eventFrame = 0;
+  let eventTimer = 0;
+
   const dessinerEventDeco = (saison) => {
     if (!eventCv) return;
     const g = eventCv.getContext("2d");
@@ -1190,115 +1193,192 @@
 
     const lang = getLangCode();
 
-    const guirlande = (couleurs, yBase = 6) => {
-      g.fillStyle = "rgba(40, 30, 20, 0.7)";
-      for (let x = 8; x < 232; x += 2) {
-        const sag = Math.round(Math.sin(((x - 8) % 56) / 56 * Math.PI) * 5);
-        g.fillRect(x, yBase + sag, 2, 1);
-      }
-      for (let x = 14, i = 0; x < 228; x += 14, i++) {
-        const sag = Math.round(Math.sin(((x - 8) % 56) / 56 * Math.PI) * 5);
-        g.fillStyle = couleurs[i % couleurs.length];
-        g.fillRect(x, yBase + sag + 1, 3, 4);
-      }
+    /* Deux travées de fil bien accrochées : Arbres gauche (x=36,y=30) -> Cabane (x=118,y=26) et Cabane (x=136,y=26) -> Arbres droite (x=206,y=30) */
+    const spans = [
+      { x1: 36, y1: 30, x2: 118, y2: 26, sag: 8 },
+      { x1: 136, y1: 26, x2: 206, y2: 30, sag: 8 }
+    ];
+
+    const ySurFil = (span, x) => {
+      const t = (x - span.x1) / (span.x2 - span.x1);
+      const base = span.y1 + (span.y2 - span.y1) * t;
+      return Math.round(base + Math.sin(t * Math.PI) * span.sag);
     };
 
-    const lanternes = (corps, bord, positions) => {
-      positions.forEach((x) => {
-        g.fillStyle = bord;
-        g.fillRect(x + 2, 0, 1, 5);
-        g.fillRect(x + 1, 5, 3, 1);
-        g.fillStyle = corps;
-        g.fillRect(x, 6, 5, 6);
-        g.fillStyle = bord;
-        g.fillRect(x + 1, 12, 3, 1);
-        g.fillRect(x + 2, 13, 1, 2);
+    const tracerFils = () => {
+      g.fillStyle = "rgba(38, 26, 16, 0.85)";
+      spans.forEach((sp) => {
+        /* Petits nœuds d'attache sur les arbres & la cabane */
+        g.fillRect(sp.x1 - 1, sp.y1 - 1, 3, 3);
+        g.fillRect(sp.x2 - 1, sp.y2 - 1, 3, 3);
+        for (let x = sp.x1; x <= sp.x2; x += 1) {
+          g.fillRect(x, ySurFil(sp, x), 1, 1);
+        }
       });
     };
 
+    const guirlande = (couleurs) => {
+      tracerFils();
+      let idx = 0;
+      spans.forEach((sp) => {
+        for (let x = sp.x1 + 8; x <= sp.x2 - 8; x += 10) {
+          const y = ySurFil(sp, x);
+          g.fillStyle = couleurs[idx % couleurs.length];
+          /* Petit fanion triangulaire suspendu au fil */
+          g.fillRect(x - 1, y + 1, 3, 2);
+          g.fillRect(x, y + 3, 1, 2);
+          idx += 1;
+        }
+      });
+    };
+
+    const lanternesSurFil = (corps, bord) => {
+      tracerFils();
+      spans.forEach((sp) => {
+        for (let x = sp.x1 + 14; x <= sp.x2 - 14; x += 22) {
+          const y = ySurFil(sp, x);
+          /* Ficelle attachée au fil */
+          g.fillStyle = bord;
+          g.fillRect(x, y + 1, 1, 2);
+          g.fillRect(x - 1, y + 3, 3, 1);
+          /* Corps de la lanterne */
+          g.fillStyle = corps;
+          g.fillRect(x - 2, y + 4, 5, 5);
+          /* Pompon en bas */
+          g.fillStyle = bord;
+          g.fillRect(x - 1, y + 9, 3, 1);
+          g.fillRect(x, y + 10, 1, 2);
+        }
+      });
+    };
+
+    /* 2 petits oiseaux porteurs de mini-lanternes qui volent dans le ciel */
+    const dessinerOiseauPorteur = (x, y, dir, colLanterne, colOr) => {
+      const bx = Math.round(x);
+      const by = Math.round(y);
+      const aileHaute = Math.floor(eventFrame / 4) % 2 === 0;
+      /* Corps de l'oiseau */
+      g.fillStyle = "#f8fafc";
+      g.fillRect(bx, by, 4, 2);
+      g.fillStyle = "#cbd5e1";
+      g.fillRect(dir > 0 ? bx - 1 : bx + 4, by + 1, 1, 1);
+      /* Aile qui bat */
+      g.fillStyle = "#e2e8f0";
+      g.fillRect(bx + 1, aileHaute ? by - 2 : by + 2, 2, 2);
+      /* Bec */
+      g.fillStyle = "#f59e0b";
+      const becX = dir > 0 ? bx + 4 : bx - 1;
+      g.fillRect(becX, by, 1, 1);
+      /* Ficelle + mini-lanterne tenue dans le bec */
+      g.fillStyle = colOr;
+      g.fillRect(becX, by + 1, 1, 3);
+      g.fillStyle = colLanterne;
+      g.fillRect(becX - 1, by + 4, 3, 4);
+      g.fillStyle = colOr;
+      g.fillRect(becX, by + 8, 1, 1);
+    };
+
+    const bx1 = ((eventFrame * 0.7) % 260) - 10;
+    const bx2 = 250 - ((eventFrame * 0.55 + 90) % 260);
+    const by1 = 10 + Math.round(Math.sin(eventFrame * 0.14) * 2);
+    const by2 = 14 + Math.round(Math.cos(eventFrame * 0.12) * 2);
+
     if (saison === "hiver") {
       if (lang === "ja") {
-        /* Japon : Shōgatsu (Nouvel An) — Kadomatsu (bambous) + lanternes rouge/blanc + or */
-        lanternes("#ef4444", "#fde047", [28, 76, 164, 212]);
-        [102, 134].forEach((x) => {
-          g.fillStyle = "#a16207"; g.fillRect(x, 59, 6, 9);
-          g.fillStyle = "#22c55e"; g.fillRect(x + 1, 51, 2, 8); g.fillRect(x + 3, 53, 2, 6);
-          g.fillStyle = "#86efac"; g.fillRect(x + 1, 51, 2, 1); g.fillRect(x + 3, 53, 2, 1);
+        /* Japon : Shōgatsu — Lanternes accrochées aux arbres/cabane + Kadomatsu au sol + oiseaux */
+        lanternesSurFil("#ef4444", "#fde047");
+        dessinerOiseauPorteur(bx1, by1, 1, "#ef4444", "#fde047");
+        dessinerOiseauPorteur(bx2, by2, -1, "#ffffff", "#ef4444");
+        [98, 140].forEach((x) => {
+          g.fillStyle = "#a16207"; g.fillRect(x, 60, 6, 8);
+          g.fillStyle = "#22c55e"; g.fillRect(x + 1, 52, 2, 8); g.fillRect(x + 3, 54, 2, 6);
+          g.fillStyle = "#86efac"; g.fillRect(x + 1, 52, 2, 1); g.fillRect(x + 3, 54, 2, 1);
         });
       } else if (lang === "zh") {
-        /* Chine : Nouvel An chinois (春节) — Lanternes rouges et or */
-        lanternes("#dc2626", "#facc15", [20, 62, 118, 174, 216]);
-        guirlande(["#dc2626", "#facc15"], 4);
+        /* Chine : Nouvel An chinois (春节) — Lanternes rouges attachées aux fils + oiseaux porteurs */
+        lanternesSurFil("#dc2626", "#facc15");
+        dessinerOiseauPorteur(bx1, by1, 1, "#dc2626", "#facc15");
+        dessinerOiseauPorteur(bx2, by2, -1, "#dc2626", "#facc15");
       } else {
         /* Noël / Christmas / Navidad / Weihnachten / Natale / Natal */
-        guirlande(["#ef4444", "#22c55e", "#facc15", "#38bdf8"], 6);
-        /* Petits cadeaux de Noël posés au sol */
-        [[92, "#ef4444", "#facc15"], [146, "#3b82f6", "#ffffff"], [154, "#22c55e", "#ef4444"]].forEach(([x, box, rib]) => {
-          g.fillStyle = box; g.fillRect(x, 60, 6, 6);
-          g.fillStyle = rib; g.fillRect(x + 2, 60, 2, 6); g.fillRect(x, 62, 6, 2);
-          g.fillRect(x + 1, 59, 4, 1);
+        guirlande(["#ef4444", "#22c55e", "#facc15", "#38bdf8"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#facc15", "#ef4444");
+        [[92, "#ef4444", "#facc15"], [144, "#3b82f6", "#ffffff"], [152, "#22c55e", "#ef4444"]].forEach(([x, box, rib]) => {
+          g.fillStyle = box; g.fillRect(x, 62, 6, 6);
+          g.fillStyle = rib; g.fillRect(x + 2, 62, 2, 6); g.fillRect(x, 64, 6, 2);
+          g.fillRect(x + 1, 61, 4, 1);
         });
       }
     } else if (saison === "printemps") {
       if (lang === "ja") {
-        /* Japon : Hanami — Lanternes roses de cerisiers */
-        lanternes("#f472b6", "#fff1f2", [26, 78, 160, 210]);
+        lanternesSurFil("#f472b6", "#fff1f2");
+        dessinerOiseauPorteur(bx1, by1, 1, "#f472b6", "#fff1f2");
+        dessinerOiseauPorteur(bx2, by2, -1, "#fbcfe8", "#f472b6");
       } else if (lang === "zh") {
-        /* Chine : Qingming — Guirlande printanière verte et rose */
-        guirlande(["#4ade80", "#f9a8d4", "#fde047"], 6);
+        guirlande(["#4ade80", "#f9a8d4", "#fde047"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#4ade80", "#fde047");
       } else {
-        /* Pâques / Easter / Semana Santa / Ostern / Pasqua / Páscoa : œufs colorés */
+        guirlande(["#f472b6", "#38bdf8", "#fde047", "#4ade80"]);
         [[56, "#f472b6", "#fde047"], [104, "#38bdf8", "#ffffff"], [148, "#a78bfa", "#fde047"], [192, "#4ade80", "#f472b6"]].forEach(([x, c1, c2]) => {
-          g.fillStyle = c1; g.fillRect(x, 62, 4, 5); g.fillRect(x + 1, 61, 2, 1);
-          g.fillStyle = c2; g.fillRect(x, 64, 4, 1);
+          g.fillStyle = c1; g.fillRect(x, 63, 4, 5); g.fillRect(x + 1, 62, 2, 1);
+          g.fillStyle = c2; g.fillRect(x, 65, 4, 1);
         });
       }
     } else if (saison === "ete") {
       if (lang === "ja") {
-        /* Japon : Matsuri — Lanternes de festival + petits feux d'artifice */
-        lanternes("#ef4444", "#ffffff", [24, 70, 168, 214]);
-        [[112, 14, "#fde047"], [132, 10, "#f472b6"]].forEach(([cx, cy, col]) => {
-          g.fillStyle = col;
-          g.fillRect(cx, cy - 4, 1, 9); g.fillRect(cx - 4, cy, 9, 1);
-          g.fillRect(cx - 3, cy - 3, 1, 1); g.fillRect(cx + 3, cy - 3, 1, 1);
-          g.fillRect(cx - 3, cy + 3, 1, 1); g.fillRect(cx + 3, cy + 3, 1, 1);
-        });
+        lanternesSurFil("#ef4444", "#ffffff");
+        dessinerOiseauPorteur(bx1, by1, 1, "#ef4444", "#ffffff");
+        dessinerOiseauPorteur(bx2, by2, -1, "#fde047", "#ef4444");
       } else if (lang === "zh") {
-        /* Chine : Bateaux-Dragons (端午节) */
-        guirlande(["#ef4444", "#22c55e", "#facc15", "#3b82f6"], 5);
+        guirlande(["#ef4444", "#22c55e", "#facc15", "#3b82f6"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#ef4444", "#facc15");
       } else {
-        /* Fête d'été : guirlande guinguette chaleureuse */
-        guirlande(["#facc15", "#fb923c", "#f472b6", "#38bdf8"], 6);
+        guirlande(["#facc15", "#fb923c", "#f472b6", "#38bdf8"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#facc15", "#fb923c");
       }
     } else if (saison === "automne") {
       if (lang === "de") {
-        /* Allemagne : Oktoberfest — Fanions bleu et blanc */
-        guirlande(["#2563eb", "#ffffff"], 6);
+        guirlande(["#2563eb", "#ffffff"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#2563eb", "#ffffff");
       } else if (lang === "es") {
-        /* Espagne / Amérique latine : Día de Muertos — Papel picado coloré */
-        guirlande(["#f97316", "#ec4899", "#a855f7", "#22c55e", "#facc15"], 6);
+        guirlande(["#f97316", "#ec4899", "#a855f7", "#22c55e", "#facc15"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#f97316", "#facc15");
       } else if (lang === "ja") {
-        /* Japon : Tsukimi — Lanternes dorées + petite pyramide de dango */
-        lanternes("#f59e0b", "#fef3c7", [32, 206]);
-        g.fillStyle = "#92400e"; g.fillRect(114, 63, 8, 3);
-        g.fillStyle = "#ffffff"; g.fillRect(115, 61, 6, 2); g.fillRect(116, 59, 4, 2); g.fillRect(117, 58, 2, 1);
+        lanternesSurFil("#f59e0b", "#fef3c7");
+        dessinerOiseauPorteur(bx1, by1, 1, "#f59e0b", "#fef3c7");
+        g.fillStyle = "#92400e"; g.fillRect(114, 65, 8, 3);
+        g.fillStyle = "#ffffff"; g.fillRect(115, 63, 6, 2); g.fillRect(116, 61, 4, 2); g.fillRect(117, 60, 2, 1);
       } else if (lang === "zh") {
-        /* Chine : Mi-Automne (中秋节) — Lanternes dorées */
-        lanternes("#f59e0b", "#dc2626", [24, 72, 120, 168, 214]);
+        lanternesSurFil("#f59e0b", "#dc2626");
+        dessinerOiseauPorteur(bx1, by1, 1, "#f59e0b", "#dc2626");
+        dessinerOiseauPorteur(bx2, by2, -1, "#fde047", "#dc2626");
       } else if (lang === "fr" || lang === "en") {
-        /* Halloween — Citrouilles lumineuses + guirlande orange/violette */
-        guirlande(["#f97316", "#9333ea"], 6);
+        guirlande(["#f97316", "#9333ea"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#f97316", "#fde047");
         [96, 148, 198].forEach((x) => {
-          g.fillStyle = "#16a34a"; g.fillRect(x + 2, 59, 2, 2);
-          g.fillStyle = "#f97316"; g.fillRect(x, 61, 6, 5);
-          g.fillStyle = "#fde047"; g.fillRect(x + 1, 62, 1, 1); g.fillRect(x + 4, 62, 1, 1); g.fillRect(x + 1, 64, 4, 1);
+          g.fillStyle = "#16a34a"; g.fillRect(x + 2, 61, 2, 2);
+          g.fillStyle = "#f97316"; g.fillRect(x, 63, 6, 5);
+          g.fillStyle = "#fde047"; g.fillRect(x + 1, 64, 1, 1); g.fillRect(x + 4, 64, 1, 1); g.fillRect(x + 1, 66, 4, 1);
         });
       } else {
-        /* Italie / Portugal : guirlande chaude d'automne */
-        guirlande(["#f59e0b", "#ea580c", "#fde047"], 6);
+        guirlande(["#f59e0b", "#ea580c", "#fde047"]);
+        dessinerOiseauPorteur(bx1, by1, 1, "#f59e0b", "#fde047");
       }
     }
   };
+
+  if (eventCv && !calme) {
+    let eventVisible = true;
+    if ("IntersectionObserver" in window) {
+      const ioEv = new IntersectionObserver(([e]) => { eventVisible = e.isIntersecting; }, { threshold: 0.05 });
+      ioEv.observe(eventCv);
+    }
+    eventTimer = setInterval(() => {
+      if (document.hidden || !eventVisible || !eventDecoOn) return;
+      eventFrame += 1;
+      dessinerEventDeco(saisonCourante);
+    }, 110);
+  }
 
   /* ===== Gestion des saisons ===== */
   const SAISONS = ["hiver", "printemps", "ete", "automne"];
