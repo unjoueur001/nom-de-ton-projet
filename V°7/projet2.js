@@ -5,7 +5,6 @@
   const TOKEN_KEY = "portfolio-auth-token";
   const USER_KEY = "portfolio-auth-user";
   const ADMIN_NAME = "unjoueur001";
-  const MAX_TOTAL_BYTES = 9.5 * 1024 * 1024; /* 9.5 Mo max par post */
 
   const officialList = document.querySelector("#official-list");
   const officialCount = document.querySelector("#official-count");
@@ -15,6 +14,76 @@
   const queueList = document.querySelector("#studio-queue");
   const statusEl = document.querySelector("#studio-status");
   const submitBtn = document.querySelector("#studio-submit");
+  const fontSelect = document.querySelector("#post-font");
+  const styleSelect = document.querySelector("#post-style");
+  const colorInput = document.querySelector("#post-color");
+  const previewCard = document.querySelector("#studio-preview");
+  const previewTitle = document.querySelector("#preview-title");
+  const previewCategory = document.querySelector("#preview-category");
+  const previewDesc = document.querySelector("#preview-desc");
+
+  const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+  const isDarkHex = (hex) => {
+    if (!HEX_RE.test(hex || "")) return false;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 138;
+  };
+
+  const applyPostAppearance = (card, font, cardStyle, cardColor) => {
+    const safeFont = font || "default";
+    const safeStyle = cardStyle || "classic";
+    const safeColor = HEX_RE.test(cardColor || "") ? cardColor : "";
+    card.dataset.font = safeFont;
+    card.dataset.cardStyle = safeStyle;
+
+    const usesCustomColor = Boolean(safeColor) && (safeStyle === "custom" || safeStyle === "classic" || safeStyle === "pixel16");
+    if (usesCustomColor && safeColor.toLowerCase() !== "#ffffff") {
+      card.style.setProperty("--post-bg", safeColor);
+      card.dataset.hasCustomBg = "true";
+      card.dataset.cardDark = isDarkHex(safeColor) ? "true" : "false";
+    } else {
+      card.style.removeProperty("--post-bg");
+      delete card.dataset.hasCustomBg;
+      delete card.dataset.cardDark;
+    }
+  };
+
+  const updateStudioPreview = () => {
+    if (!previewCard) return;
+    const t = document.querySelector("#post-title")?.value.trim();
+    const c = document.querySelector("#post-category")?.value || "Publication";
+    const d = document.querySelector("#post-description")?.value.trim();
+    if (previewTitle) previewTitle.textContent = t || "Titre de ton post";
+    if (previewCategory) previewCategory.textContent = c;
+    if (previewDesc) previewDesc.textContent = d || "Ton texte apparaîtra avec cette police et ce style de fond.";
+    applyPostAppearance(
+      previewCard,
+      fontSelect?.value || "default",
+      styleSelect?.value || "classic",
+      colorInput?.value || ""
+    );
+  };
+
+  ["#post-title", "#post-category", "#post-description", "#post-font", "#post-style", "#post-color"].forEach((sel) => {
+    const node = document.querySelector(sel);
+    node?.addEventListener("input", updateStudioPreview);
+    node?.addEventListener("change", updateStudioPreview);
+  });
+
+  document.querySelectorAll(".studio-swatch").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const hex = btn.dataset.color || "#ffffff";
+      if (colorInput) colorInput.value = hex;
+      if (styleSelect && !["classic", "pixel16", "custom"].includes(styleSelect.value)) {
+        styleSelect.value = "custom";
+      }
+      updateStudioPreview();
+    });
+  });
+
+  updateStudioPreview();
 
   let pendingAttachments = [];
 
@@ -23,7 +92,7 @@
     if (window.PORTFOLIO_USER) return window.PORTFOLIO_USER;
     try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { return null; }
   };
-  const isAdmin = (user) => Boolean(user && (user.username || "").toLowerCase() === ADMIN_NAME);
+  const isAdmin = (user) => Boolean(user && user.is_admin === true && (user.username || "").toLowerCase() === ADMIN_NAME);
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -103,17 +172,8 @@
   const addFiles = async (files, fromFolder = false) => {
     if (!files || !files.length) return;
     if (statusEl) { statusEl.textContent = "Préparation des fichiers…"; statusEl.dataset.error = "false"; }
-    let currentBytes = pendingAttachments.reduce((acc, a) => acc + (a.size || 0), 0);
 
     for (const file of files) {
-      if (pendingAttachments.length >= 30) {
-        if (statusEl) { statusEl.textContent = "Maximum 30 fichiers par publication."; statusEl.dataset.error = "true"; }
-        break;
-      }
-      if (currentBytes + file.size > MAX_TOTAL_BYTES) {
-        if (statusEl) { statusEl.textContent = `Limite de 9,5 Mo dépassée avec ${file.name}.`; statusEl.dataset.error = "true"; }
-        continue;
-      }
       try {
         const data = await readFileAsDataUrl(file);
         let kind = "file";
@@ -135,7 +195,6 @@
           data,
           url: ""
         });
-        currentBytes += file.size;
       } catch (err) {
         if (statusEl) { statusEl.textContent = err.message; statusEl.dataset.error = "true"; }
       }
@@ -186,6 +245,10 @@
     const title = document.querySelector("#post-title")?.value.trim() || "";
     const category = document.querySelector("#post-category")?.value || "Publication";
     const description = document.querySelector("#post-description")?.value.trim() || "";
+    const font = fontSelect?.value || "default";
+    const card_style = styleSelect?.value || "classic";
+    const rawColor = colorInput?.value || "";
+    const card_color = rawColor.toLowerCase() === "#ffffff" && card_style !== "custom" ? "" : rawColor;
     if (!title) {
       if (statusEl) { statusEl.textContent = "Ajoute un titre à ta publication."; statusEl.dataset.error = "true"; }
       return;
@@ -200,12 +263,14 @@
           "Content-Type": "application/json",
           Authorization: `Bearer ${getToken()}`
         },
-        body: JSON.stringify({ title, category, description, attachments: pendingAttachments })
+        body: JSON.stringify({ title, category, description, font, card_style, card_color, attachments: pendingAttachments })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `Erreur ${res.status}`);
 
       postForm.reset();
+      if (colorInput) colorInput.value = "#ffffff";
+      updateStudioPreview();
       pendingAttachments = [];
       renderQueue();
       if (statusEl) { statusEl.textContent = "Post publié !"; statusEl.dataset.error = "false"; }
@@ -220,6 +285,7 @@
   /* ===== Rendu d'une carte de publication (images, vidéos, dossiers, fichiers, liens) ===== */
   const buildPostCard = (post, fromApi) => {
     const card = el("article", "post-card");
+    applyPostAppearance(card, post.font, post.card_style, post.card_color);
     const head = el("header", "post-heading");
     const leftHead = el("div", "post-heading-left");
     leftHead.append(
@@ -339,18 +405,50 @@
     return card;
   };
 
-  /* ===== Chargement des posts uniquement depuis l'API Render (tous supprimables par Unjoueur001) ===== */
+  /* ===== Chargement des posts uniquement depuis l'API Render (avec indicateur de chargement) ===== */
   const renderAllPosts = async () => {
     if (!officialList) return;
     let apiPosts = [];
+    let failed = false;
+
+    const loader = el("div", "api-loader");
+    const spin = el("span", "api-spinner");
+    spin.setAttribute("aria-hidden", "true");
+    const loaderMsg = el("span", "api-loader-text", "Chargement des publications…");
+    loader.append(spin, loaderMsg);
+    officialList.replaceChildren(loader);
+    if (officialCount) officialCount.textContent = "Chargement…";
+
+    const slowTimer = setTimeout(() => {
+      loaderMsg.textContent = "Réveil du serveur en cours, merci de patienter quelques secondes…";
+    }, 3000);
 
     try {
       const res = await fetch(`${API_BASE}/api/posts`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.posts)) apiPosts = data.posts;
+      } else {
+        failed = true;
       }
-    } catch {}
+    } catch {
+      failed = true;
+    } finally {
+      clearTimeout(slowTimer);
+    }
+
+    if (failed) {
+      if (officialCount) officialCount.textContent = "Serveur indisponible";
+      officialList.replaceChildren();
+      const box = el("div", "api-error-box");
+      box.append(el("p", "posts-empty", "Impossible de joindre le serveur pour le moment."));
+      const retry = el("button", "btn btn-primary", "Réessayer");
+      retry.type = "button";
+      retry.addEventListener("click", renderAllPosts);
+      box.append(retry);
+      officialList.append(box);
+      return;
+    }
 
     const total = apiPosts.length;
     if (officialCount) {

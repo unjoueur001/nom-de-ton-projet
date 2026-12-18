@@ -19,12 +19,16 @@
   <meta property="og:description" content="Publications de Unjoueur001 : captures Minecraft, fichiers à partager et nouveautés du portfolio.">
   <link rel="canonical" href="https://unjoueur001.github.io/nom-de-ton-projet/projet2.html">
   <title>Publications et ressources – Unjoueur001</title>
-  <link rel="stylesheet" href="style.css?v=17">
-  <script src="auth.js?v=17" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:wght@600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=23">
+  <script src="auth.js?v=20" defer></script>
   <script src="script.js?v=17" defer></script>
   <script src="chat.js?v=17" defer></script>
-  <script src="decor.js?v=17" defer></script>
-  <script src="projet2.js?v=18" defer></script>
+  <script src="decor.js?v=20" defer></script>
+  <script src="projet2.js?v=22" defer></script>
+  <script src="notif-i18n.js?v=2" defer></script>
   <meta property="og:url" content="https://unjoueur001.github.io/nom-de-ton-projet/projet2.html">
   <meta property="og:site_name" content="Portfolio de Unjoueur001">
   <meta property="og:image" content="https://unjoueur001.github.io/nom-de-ton-projet/og-image.png">
@@ -96,6 +100,63 @@
           <textarea id="post-description" rows="4" maxlength="5000" placeholder="Décris ta publication, tes créations, ce que contient le dossier ou les fichiers..."></textarea>
         </div>
 
+        <div class="studio-appearance">
+          <div class="auth-field">
+            <label for="post-font">Police du texte</label>
+            <select id="post-font">
+              <option value="default">Classique (par défaut)</option>
+              <option value="pixel">🎮 Pixel 16-bit</option>
+              <option value="arcade">👾 Arcade rétro</option>
+              <option value="mono">💻 Code / Terminal</option>
+              <option value="serif">📜 Journal / Élégant</option>
+              <option value="hand">✍️ Manuscrit</option>
+              <option value="bold">📢 Impact / Affiche</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="post-style">Style du fond</label>
+            <select id="post-style">
+              <option value="classic">Classique</option>
+              <option value="pixel16">🕹️ Pixelisé 16-bit</option>
+              <option value="minecraft">⛏️ Bloc Minecraft</option>
+              <option value="dark">🌙 Nuit / Sombre</option>
+              <option value="neon">⚡ Néon / Cyber</option>
+              <option value="parchment">📜 Parchemin</option>
+              <option value="custom">🎨 Couleur personnalisée</option>
+            </select>
+          </div>
+
+          <div class="auth-field">
+            <label for="post-color">Couleur de la zone</label>
+            <div class="studio-color-row">
+              <input id="post-color" type="color" value="#ffffff" title="Choisir une couleur de fond">
+              <div class="studio-swatches" role="group" aria-label="Couleurs rapides">
+                <button type="button" class="studio-swatch" data-color="#ffffff" style="background:#ffffff" aria-label="Blanc"></button>
+                <button type="button" class="studio-swatch" data-color="#fff6dc" style="background:#fff6dc" aria-label="Crème"></button>
+                <button type="button" class="studio-swatch" data-color="#dff7e8" style="background:#dff7e8" aria-label="Vert menthe"></button>
+                <button type="button" class="studio-swatch" data-color="#dff0ff" style="background:#dff0ff" aria-label="Bleu ciel"></button>
+                <button type="button" class="studio-swatch" data-color="#efe3ff" style="background:#efe3ff" aria-label="Lavande"></button>
+                <button type="button" class="studio-swatch" data-color="#182420" style="background:#182420" aria-label="Sombre"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-preview-wrap">
+          <span class="studio-preview-label">Aperçu du rendu :</span>
+          <article id="studio-preview" class="post-card studio-preview-card" data-font="default" data-card-style="classic">
+            <header class="post-heading">
+              <div class="post-heading-left">
+                <span id="preview-category" class="etiquette">Publication</span>
+                <time class="post-date">Unjoueur001 · Aperçu</time>
+              </div>
+            </header>
+            <h3 id="preview-title" class="post-title">Titre de ton post</h3>
+            <p id="preview-desc" class="post-description">Ton texte apparaîtra avec cette police et ce style de fond.</p>
+          </article>
+        </div>
+
         <div class="studio-pickers">
           <label class="studio-pick-btn">
             <input id="pick-media" type="file" accept="image/*,video/*" multiple hidden>
@@ -148,6 +209,12 @@
         </div>
         <canvas class="arbre arbre-moyen" data-arbre="4" width="16" height="24" aria-hidden="true"></canvas>
         <canvas id="arbre" class="arbre" data-arbre="0" width="16" height="24" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="mare-bloc reveal" id="mare-zone">
+        <button type="button" id="mare-btn" class="mare-btn" aria-label="Mare aux poissons en pixel art : cliquer pour faire sauter un poisson">
+          <canvas id="mare" class="mare-canvas" width="44" height="20" aria-hidden="true"></canvas>
+        </button>
       </div>
 
       <div class="cabane-bloc reveal" id="cabane-zone">
@@ -213,15 +280,40 @@
     </div>
   </section>
 
-  <!-- Boîte à conseils : ouverture d'une issue publique sur GitHub -->
+  <!-- Boîte à conseils : choix Privé (seul Unjoueur001 lit) ou Public (GitHub) -->
   <dialog id="courrier" aria-labelledby="courrier-titre">
-    <h2 id="courrier-titre">Boîte à conseils (GitHub)</h2>
-    <p class="courrier-aide">Vous pouvez proposer une idée, signaler un bug ou laisser un avis en ouvrant une <strong>issue</strong> sur le dépôt GitHub du projet.</p>
-    <p class="courrier-aide"><strong>Important :</strong> votre message sera <strong>public</strong> et un <strong>compte GitHub</strong> est nécessaire pour le publier.</p>
-    <div class="courrier-actions">
-      <a class="btn btn-primary" href="https://github.com/unjoueur001/nom-de-ton-projet/issues/new" target="_blank" rel="noopener noreferrer">Ouvrir une issue GitHub ↗</a>
-      <button type="button" id="lettre-fermer" class="l-sup">Fermer</button>
+    <h2 id="courrier-titre">Boîte à conseils</h2>
+    <div class="courrier-tabs" role="tablist" aria-label="Visibilité du message">
+      <button type="button" class="courrier-tab active" data-courrier-mode="private" role="tab" aria-selected="true">🔒 Privé (seul Unjoueur001 lit)</button>
+      <button type="button" class="courrier-tab" data-courrier-mode="public" role="tab" aria-selected="false">🌐 Public (GitHub)</button>
     </div>
+
+    <div class="courrier-panel" data-courrier-panel="private">
+      <p class="courrier-aide">Envoie un message directement à <strong>Unjoueur001</strong> sans compte GitHub. <strong>Seul Unjoueur001 pourra le lire.</strong></p>
+      <form id="courrier-private-form" class="courrier-form">
+        <input id="courrier-sender" type="text" maxlength="60" placeholder="Ton pseudo (optionnel)">
+        <textarea id="courrier-message" rows="4" maxlength="2000" required placeholder="Écris ton conseil, ton avis ou signale un bug..."></textarea>
+        <p id="courrier-private-status" class="studio-status" role="status" aria-live="polite"></p>
+        <div class="courrier-actions">
+          <button type="submit" id="courrier-private-submit" class="btn btn-primary">Envoyer en privé →</button>
+          <button type="button" id="lettre-fermer" class="l-sup">Fermer</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="courrier-panel" data-courrier-panel="public" hidden>
+      <p class="courrier-aide">Tu peux proposer une idée, signaler un bug ou laisser un avis en ouvrant une <strong>issue publique</strong> sur le dépôt GitHub du projet.</p>
+      <p class="courrier-aide"><strong>Important :</strong> ton message sera <strong>public</strong> et un <strong>compte GitHub</strong> est nécessaire.</p>
+      <div class="courrier-actions">
+        <a class="btn btn-primary" href="https://github.com/unjoueur001/nom-de-ton-projet/issues/new" target="_blank" rel="noopener noreferrer">Ouvrir une issue GitHub ↗</a>
+        <button type="button" class="l-sup courrier-close-alt">Fermer</button>
+      </div>
+    </div>
+
+    <section id="courrier-admin-inbox" class="courrier-inbox" hidden>
+      <h3>📥 Messages privés reçus (Unjoueur001)</h3>
+      <div id="courrier-inbox-list" class="courrier-inbox-list"></div>
+    </section>
   </dialog>
 
   <dialog id="lightbox" aria-label="Capture agrandie">

@@ -225,6 +225,23 @@
       </div>
     </div>
 
+    <div class="profil-ids" aria-label="Identifiants du compte et de la session">
+      <div class="profil-id-row">
+        <span class="profil-id-label">ID public du compte (permanent, non modifiable)</span>
+        <div class="profil-id-box">
+          <code id="profil-account-id" class="profil-id-val">—</code>
+          <button type="button" class="profil-copy-btn" data-copy="profil-account-id" title="Copier l'ID de compte">Copier</button>
+        </div>
+      </div>
+      <div class="profil-id-row">
+        <span class="profil-id-label">ID de session (change à chaque connexion)</span>
+        <div class="profil-id-box">
+          <code id="profil-session-id" class="profil-id-val">—</code>
+          <button type="button" class="profil-copy-btn" data-copy="profil-session-id" title="Copier l'ID de session">Copier</button>
+        </div>
+      </div>
+    </div>
+
     <form id="profil-form" class="auth-form">
       <div class="auth-field">
         <label>Mon statut</label>
@@ -398,6 +415,10 @@
     renderAvatarInto(profileDlg.querySelector("#profil-avatar-big"), currentUser.avatar, currentUser.username);
     profileDlg.querySelector("#profil-name-big").textContent = currentUser.username;
     profileDlg.querySelector("#profil-visit-count").textContent = String(currentUser.visit_count);
+    const accEl = profileDlg.querySelector("#profil-account-id");
+    const sesEl = profileDlg.querySelector("#profil-session-id");
+    if (accEl) accEl.textContent = currentUser.account_id || "—";
+    if (sesEl) sesEl.textContent = currentUser.session_id || "—";
     profileDlg.querySelector("#profil-username").value = currentUser.username;
     profileDlg.querySelector("#profil-cur-pw").value = "";
     profileDlg.querySelector("#profil-new-pw").value = "";
@@ -579,6 +600,19 @@
     /* ===== Gestion de la modale Profil ===== */
     profileDlg.querySelector("#profil-close").addEventListener("click", () => profileDlg.close());
     profileDlg.addEventListener("click", (e) => { if (e.target === profileDlg) profileDlg.close(); });
+    profileDlg.querySelectorAll(".profil-copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const target = profileDlg.querySelector(`#${btn.dataset.copy}`);
+        const text = target?.textContent?.trim() || "";
+        if (!text || text === "—") return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = "Copié !";
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        } catch {}
+      });
+    });
 
     /* Changement de statut en un clic */
     profileDlg.querySelectorAll(".status-choice").forEach((b) => {
@@ -648,7 +682,12 @@
 
       try {
         const data = await apiFetch("/api/auth/profile", { method: "PATCH", body: JSON.stringify(body) });
+        if (data.token) setToken(data.token);
         currentUser = data.user;
+        const accEl = profileDlg.querySelector("#profil-account-id");
+        const sesEl = profileDlg.querySelector("#profil-session-id");
+        if (accEl) accEl.textContent = currentUser.account_id || "—";
+        if (sesEl) sesEl.textContent = currentUser.session_id || "—";
         setCachedUser(currentUser);
         emitAuthChange(currentUser);
         profileAvatarValue = null;

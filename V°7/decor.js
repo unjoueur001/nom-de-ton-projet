@@ -173,7 +173,8 @@
 
   /* ===== Grande maison du chat (32x28 pixels) ===== */
   const cabane = $("#cabane");
-  const dessinerCabane = (saison) => {
+  let estNuitCourante = false;
+  const dessinerCabane = (saison, estNuit = estNuitCourante) => {
     if (!cabane) return;
     const g = cabane.getContext("2d");
     g.clearRect(0, 0, 32, 28);
@@ -208,8 +209,8 @@
     R("#ffd166", 17, 23, 1, 1);
     R("#d9a066", 12, 27, 8, 1);
 
-    /* Deux fenêtres lumineuses + volets */
-    const lumiere = estHiver ? "#ffd166" : (saison === "automne" ? "#ffbe6b" : "#a7f3d0");
+    /* Deux fenêtres lumineuses + volets (plus chaudes la nuit) */
+    const lumiere = estNuit ? "#ffd166" : (estHiver ? "#ffd166" : (saison === "automne" ? "#ffbe6b" : "#a7f3d0"));
     [[7, 17], [21, 17]].forEach(([fx, fy]) => {
       R("#3b1d0a", fx, fy, 4, 4);
       R(lumiere, fx + 1, fy + 1, 2, 2);
@@ -455,6 +456,574 @@
     animauxRaf = requestAnimationFrame(animer);
   };
 
+  /* ===== Système Jour / Nuit saisonnier en temps réel ===== */
+  const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerpArr = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+  const rgb = (c) => `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
+  const rgba = (c) => `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${c[3].toFixed(3)})`;
+
+  /* Horaires solaires et palettes lumineuses propres à chaque saison */
+  const CYCLE_SAISONS = {
+    hiver: {
+      lever: 8.25,
+      coucher: 17.0,
+      etapes: {
+        nuit: {
+          haut: [6, 13, 30], milieu: [11, 24, 48], bas: [16, 35, 62],
+          halo: [148, 197, 255, 0.24], halo2: [96, 165, 250, 0.12],
+          astreHalo: [186, 224, 255, 0.34], voile: [120, 170, 255, 0.12],
+          teinteHaut: [8, 18, 45, 0.22], teinteBas: [15, 30, 60, 0.14],
+          nav: [7, 16, 34, 0.84], brillance: 0.72, saturation: 0.86, etoiles: 0.95,
+          ombreSoleil: [255, 190, 120, 0.7], ombreLune: [186, 224, 255, 0.85]
+        },
+        aube: {
+          haut: [28, 40, 78], milieu: [86, 74, 114], bas: [180, 118, 124],
+          halo: [255, 176, 138, 0.36], halo2: [165, 180, 252, 0.18],
+          astreHalo: [255, 186, 146, 0.5], voile: [255, 182, 145, 0.16],
+          teinteHaut: [90, 65, 115, 0.1], teinteBas: [230, 140, 120, 0.14],
+          nav: [28, 36, 66, 0.8], brillance: 0.92, saturation: 1.06, etoiles: 0.32,
+          ombreSoleil: [255, 158, 112, 0.88], ombreLune: [186, 224, 255, 0.5]
+        },
+        matin: {
+          haut: [26, 72, 112], milieu: [48, 112, 152], bas: [104, 154, 184],
+          halo: [255, 228, 178, 0.34], halo2: [147, 197, 253, 0.2],
+          astreHalo: [255, 236, 192, 0.48], voile: [224, 240, 255, 0.12],
+          teinteHaut: [180, 220, 255, 0.06], teinteBas: [255, 232, 196, 0.08],
+          nav: [18, 52, 82, 0.76], brillance: 1.03, saturation: 1.0, etoiles: 0,
+          ombreSoleil: [255, 224, 150, 0.88], ombreLune: [186, 224, 255, 0.2]
+        },
+        jour: {
+          haut: [28, 86, 134], milieu: [56, 126, 170], bas: [112, 166, 196],
+          halo: [238, 248, 255, 0.38], halo2: [147, 197, 253, 0.22],
+          astreHalo: [255, 246, 214, 0.52], voile: [220, 242, 255, 0.14],
+          teinteHaut: [200, 232, 255, 0.05], teinteBas: [224, 242, 254, 0.06],
+          nav: [16, 56, 90, 0.74], brillance: 1.08, saturation: 1.02, etoiles: 0,
+          ombreSoleil: [255, 240, 185, 0.9], ombreLune: [186, 224, 255, 0.1]
+        },
+        soiree: {
+          haut: [32, 62, 104], milieu: [84, 92, 130], bas: [176, 124, 114],
+          halo: [255, 194, 128, 0.38], halo2: [192, 132, 252, 0.16],
+          astreHalo: [255, 192, 130, 0.52], voile: [255, 192, 132, 0.15],
+          teinteHaut: [60, 72, 112, 0.08], teinteBas: [240, 152, 108, 0.14],
+          nav: [26, 44, 78, 0.78], brillance: 0.98, saturation: 1.08, etoiles: 0.1,
+          ombreSoleil: [255, 168, 96, 0.9], ombreLune: [186, 224, 255, 0.3]
+        },
+        crepuscule: {
+          haut: [20, 28, 66], milieu: [76, 54, 98], bas: [168, 92, 102],
+          halo: [251, 146, 110, 0.36], halo2: [129, 140, 248, 0.18],
+          astreHalo: [249, 146, 112, 0.46], voile: [232, 130, 118, 0.16],
+          teinteHaut: [30, 26, 68, 0.16], teinteBas: [212, 106, 98, 0.16],
+          nav: [22, 24, 56, 0.82], brillance: 0.84, saturation: 1.05, etoiles: 0.55,
+          ombreSoleil: [249, 115, 80, 0.86], ombreLune: [186, 224, 255, 0.72]
+        }
+      }
+    },
+    printemps: {
+      lever: 6.75,
+      coucher: 20.25,
+      etapes: {
+        nuit: {
+          haut: [10, 24, 32], milieu: [16, 42, 46], bas: [22, 58, 54],
+          halo: [167, 243, 208, 0.2], halo2: [196, 181, 253, 0.12],
+          astreHalo: [210, 236, 255, 0.32], voile: [120, 185, 220, 0.1],
+          teinteHaut: [10, 22, 38, 0.2], teinteBas: [16, 40, 44, 0.14],
+          nav: [10, 26, 30, 0.82], brillance: 0.75, saturation: 0.9, etoiles: 0.9,
+          ombreSoleil: [255, 198, 160, 0.75], ombreLune: [204, 232, 255, 0.82]
+        },
+        aube: {
+          haut: [52, 62, 108], milieu: [132, 92, 128], bas: [218, 146, 150],
+          halo: [255, 188, 198, 0.38], halo2: [253, 224, 171, 0.2],
+          astreHalo: [255, 196, 186, 0.52], voile: [255, 190, 196, 0.16],
+          teinteHaut: [96, 72, 120, 0.08], teinteBas: [248, 168, 174, 0.14],
+          nav: [46, 48, 82, 0.78], brillance: 0.96, saturation: 1.08, etoiles: 0.25,
+          ombreSoleil: [255, 176, 152, 0.88], ombreLune: [204, 232, 255, 0.45]
+        },
+        matin: {
+          haut: [26, 98, 114], milieu: [48, 134, 132], bas: [102, 168, 146],
+          halo: [255, 236, 182, 0.36], halo2: [249, 168, 212, 0.16],
+          astreHalo: [255, 240, 190, 0.5], voile: [255, 242, 214, 0.12],
+          teinteHaut: [150, 230, 220, 0.05], teinteBas: [255, 228, 196, 0.08],
+          nav: [18, 66, 74, 0.74], brillance: 1.05, saturation: 1.05, etoiles: 0,
+          ombreSoleil: [255, 226, 134, 0.88], ombreLune: [204, 232, 255, 0.15]
+        },
+        jour: {
+          haut: [24, 110, 132], milieu: [46, 146, 144], bas: [92, 176, 144],
+          halo: [255, 245, 200, 0.4], halo2: [167, 243, 208, 0.22],
+          astreHalo: [255, 246, 204, 0.54], voile: [250, 252, 228, 0.12],
+          teinteHaut: [180, 240, 245, 0.04], teinteBas: [215, 250, 230, 0.05],
+          nav: [16, 72, 82, 0.72], brillance: 1.1, saturation: 1.06, etoiles: 0,
+          ombreSoleil: [255, 236, 150, 0.92], ombreLune: [204, 232, 255, 0.1]
+        },
+        soiree: {
+          haut: [38, 86, 112], milieu: [108, 108, 128], bas: [198, 138, 126],
+          halo: [255, 196, 142, 0.38], halo2: [244, 114, 182, 0.18],
+          astreHalo: [255, 194, 146, 0.52], voile: [255, 194, 150, 0.15],
+          teinteHaut: [86, 80, 118, 0.08], teinteBas: [244, 162, 132, 0.14],
+          nav: [34, 58, 78, 0.76], brillance: 1.0, saturation: 1.1, etoiles: 0.08,
+          ombreSoleil: [255, 166, 110, 0.9], ombreLune: [204, 232, 255, 0.25]
+        },
+        crepuscule: {
+          haut: [30, 34, 72], milieu: [96, 58, 104], bas: [192, 102, 118],
+          halo: [251, 146, 132, 0.36], halo2: [167, 139, 250, 0.2],
+          astreHalo: [251, 146, 138, 0.46], voile: [238, 134, 148, 0.16],
+          teinteHaut: [38, 30, 74, 0.15], teinteBas: [216, 114, 126, 0.16],
+          nav: [28, 28, 60, 0.8], brillance: 0.86, saturation: 1.06, etoiles: 0.52,
+          ombreSoleil: [248, 113, 113, 0.86], ombreLune: [204, 232, 255, 0.7]
+        }
+      }
+    },
+    ete: {
+      lever: 5.75,
+      coucher: 21.75,
+      etapes: {
+        nuit: {
+          haut: [8, 18, 40], milieu: [14, 34, 64], bas: [18, 52, 80],
+          halo: [125, 211, 252, 0.22], halo2: [253, 224, 71, 0.1],
+          astreHalo: [210, 234, 255, 0.34], voile: [110, 175, 245, 0.11],
+          teinteHaut: [8, 18, 48, 0.2], teinteBas: [14, 36, 68, 0.13],
+          nav: [8, 20, 42, 0.82], brillance: 0.76, saturation: 0.92, etoiles: 0.92,
+          ombreSoleil: [255, 200, 96, 0.78], ombreLune: [210, 234, 255, 0.84]
+        },
+        aube: {
+          haut: [38, 66, 114], milieu: [118, 96, 124], bas: [224, 152, 98],
+          halo: [255, 204, 120, 0.42], halo2: [251, 146, 60, 0.2],
+          astreHalo: [255, 206, 126, 0.56], voile: [255, 202, 124, 0.17],
+          teinteHaut: [76, 78, 120, 0.08], teinteBas: [251, 174, 98, 0.14],
+          nav: [34, 52, 84, 0.76], brillance: 0.98, saturation: 1.1, etoiles: 0.2,
+          ombreSoleil: [255, 178, 76, 0.92], ombreLune: [210, 234, 255, 0.4]
+        },
+        matin: {
+          haut: [16, 102, 148], milieu: [34, 142, 176], bas: [86, 178, 190],
+          halo: [255, 238, 156, 0.42], halo2: [56, 189, 248, 0.22],
+          astreHalo: [255, 238, 162, 0.56], voile: [255, 242, 186, 0.14],
+          teinteHaut: [150, 224, 255, 0.04], teinteBas: [255, 234, 168, 0.08],
+          nav: [14, 70, 102, 0.72], brillance: 1.08, saturation: 1.08, etoiles: 0,
+          ombreSoleil: [255, 224, 102, 0.94], ombreLune: [210, 234, 255, 0.12]
+        },
+        jour: {
+          haut: [14, 108, 160], milieu: [32, 148, 188], bas: [78, 182, 198],
+          halo: [255, 244, 176, 0.45], halo2: [56, 189, 248, 0.24],
+          astreHalo: [255, 246, 182, 0.6], voile: [255, 248, 206, 0.15],
+          teinteHaut: [175, 234, 255, 0.04], teinteBas: [255, 242, 186, 0.06],
+          nav: [12, 74, 110, 0.7], brillance: 1.12, saturation: 1.1, etoiles: 0,
+          ombreSoleil: [255, 232, 110, 0.96], ombreLune: [210, 234, 255, 0.08]
+        },
+        soiree: {
+          haut: [28, 78, 122], milieu: [112, 104, 126], bas: [222, 142, 78],
+          halo: [255, 188, 86, 0.44], halo2: [249, 115, 22, 0.2],
+          astreHalo: [255, 184, 88, 0.58], voile: [255, 186, 98, 0.18],
+          teinteHaut: [64, 72, 112, 0.08], teinteBas: [249, 152, 72, 0.16],
+          nav: [28, 54, 86, 0.76], brillance: 1.02, saturation: 1.14, etoiles: 0.06,
+          ombreSoleil: [255, 154, 52, 0.95], ombreLune: [210, 234, 255, 0.2]
+        },
+        crepuscule: {
+          haut: [26, 30, 74], milieu: [108, 54, 92], bas: [214, 102, 74],
+          halo: [251, 132, 72, 0.42], halo2: [168, 85, 247, 0.18],
+          astreHalo: [249, 126, 74, 0.5], voile: [244, 124, 84, 0.18],
+          teinteHaut: [34, 24, 72, 0.16], teinteBas: [224, 102, 68, 0.18],
+          nav: [26, 24, 58, 0.8], brillance: 0.88, saturation: 1.12, etoiles: 0.5,
+          ombreSoleil: [249, 98, 48, 0.9], ombreLune: [210, 234, 255, 0.72]
+        }
+      }
+    },
+    automne: {
+      lever: 7.5,
+      coucher: 18.5,
+      etapes: {
+        nuit: {
+          haut: [22, 14, 24], milieu: [40, 24, 32], bas: [58, 34, 32],
+          halo: [251, 191, 136, 0.2], halo2: [165, 180, 252, 0.12],
+          astreHalo: [236, 214, 196, 0.32], voile: [150, 140, 195, 0.11],
+          teinteHaut: [22, 14, 34, 0.22], teinteBas: [46, 26, 28, 0.15],
+          nav: [24, 15, 22, 0.84], brillance: 0.74, saturation: 0.9, etoiles: 0.92,
+          ombreSoleil: [255, 168, 92, 0.78], ombreLune: [236, 214, 196, 0.82]
+        },
+        aube: {
+          haut: [58, 38, 62], milieu: [128, 72, 68], bas: [210, 128, 82],
+          halo: [255, 174, 102, 0.4], halo2: [245, 158, 11, 0.18],
+          astreHalo: [255, 178, 108, 0.54], voile: [255, 178, 112, 0.17],
+          teinteHaut: [76, 46, 72, 0.1], teinteBas: [234, 136, 80, 0.16],
+          nav: [48, 30, 44, 0.78], brillance: 0.94, saturation: 1.1, etoiles: 0.28,
+          ombreSoleil: [255, 148, 72, 0.9], ombreLune: [236, 214, 196, 0.45]
+        },
+        matin: {
+          haut: [64, 66, 92], milieu: [112, 88, 86], bas: [182, 128, 88],
+          halo: [255, 206, 132, 0.38], halo2: [251, 146, 60, 0.2],
+          astreHalo: [255, 214, 144, 0.52], voile: [255, 214, 154, 0.14],
+          teinteHaut: [120, 110, 130, 0.06], teinteBas: [245, 184, 118, 0.1],
+          nav: [48, 42, 54, 0.76], brillance: 1.02, saturation: 1.08, etoiles: 0,
+          ombreSoleil: [255, 196, 104, 0.9], ombreLune: [236, 214, 196, 0.15]
+        },
+        jour: {
+          haut: [66, 84, 114], milieu: [108, 102, 104], bas: [176, 132, 92],
+          halo: [255, 224, 156, 0.4], halo2: [245, 158, 11, 0.2],
+          astreHalo: [255, 228, 162, 0.54], voile: [255, 228, 174, 0.13],
+          teinteHaut: [150, 170, 196, 0.05], teinteBas: [248, 198, 132, 0.08],
+          nav: [46, 46, 60, 0.74], brillance: 1.06, saturation: 1.08, etoiles: 0,
+          ombreSoleil: [255, 212, 120, 0.9], ombreLune: [236, 214, 196, 0.1]
+        },
+        soiree: {
+          haut: [54, 46, 76], milieu: [126, 70, 66], bas: [208, 114, 62],
+          halo: [255, 162, 82, 0.42], halo2: [234, 88, 12, 0.2],
+          astreHalo: [255, 158, 82, 0.56], voile: [255, 164, 88, 0.18],
+          teinteHaut: [68, 46, 74, 0.1], teinteBas: [236, 124, 62, 0.17],
+          nav: [44, 30, 44, 0.78], brillance: 0.98, saturation: 1.14, etoiles: 0.1,
+          ombreSoleil: [249, 126, 48, 0.92], ombreLune: [236, 214, 196, 0.28]
+        },
+        crepuscule: {
+          haut: [32, 22, 52], milieu: [98, 44, 62], bas: [176, 78, 56],
+          halo: [239, 108, 66, 0.38], halo2: [147, 51, 234, 0.16],
+          astreHalo: [239, 108, 68, 0.48], voile: [224, 104, 72, 0.17],
+          teinteHaut: [36, 20, 52, 0.18], teinteBas: [198, 86, 58, 0.17],
+          nav: [32, 20, 38, 0.82], brillance: 0.84, saturation: 1.1, etoiles: 0.55,
+          ombreSoleil: [234, 88, 42, 0.88], ombreLune: [236, 214, 196, 0.72]
+        }
+      }
+    }
+  };
+
+  /* Création automatique de la couche ciel (étoiles, halo, soleil, lune) et du voile de lumière */
+  const creerAstre = (cls, srcs, alt) => {
+    const wrap = el("div", `astre ${cls}`);
+    const img = document.createElement("img");
+    img.alt = alt;
+    img.decoding = "async";
+    let idx = 0;
+    img.addEventListener("error", () => {
+      idx += 1;
+      if (idx < srcs.length) {
+        img.src = srcs[idx];
+      } else {
+        wrap.classList.add("astre-fallback");
+      }
+    });
+    img.src = srcs[0];
+    wrap.append(img);
+    return wrap;
+  };
+
+  const cielCouche = el("div", "ciel-couche");
+  cielCouche.id = "ciel-couche";
+  cielCouche.setAttribute("aria-hidden", "true");
+  const cielEtoiles = el("div", "ciel-etoiles");
+  const cielLueur = el("div", "ciel-lueur");
+  const astreSoleil = creerAstre("astre-soleil", ["new piskel.png", "New Piskel.png"], "");
+  const astreLune = creerAstre("astre-lune", ["lune.png", "Lune.png"], "");
+  cielCouche.append(cielEtoiles, cielLueur, astreSoleil, astreLune);
+
+  const lumiereAmbiante = el("div", "lumiere-ambiante");
+  lumiereAmbiante.id = "lumiere-ambiante";
+  lumiereAmbiante.setAttribute("aria-hidden", "true");
+  document.body.prepend(cielCouche, lumiereAmbiante);
+
+  /* Indicateur discret de l'heure & phase actuelle dans la navbar et dans la barre saisonnière */
+  let cycleBadge = $(".cycle-indicateur");
+  const saisonBarre = $(".saison-barre");
+  if (saisonBarre && !cycleBadge) {
+    cycleBadge = el("span", "cycle-indicateur");
+    cycleBadge.setAttribute("aria-live", "polite");
+    saisonBarre.append(cycleBadge);
+  }
+  let navCyclePill = $(".nav-cycle-pill");
+  const navLinks = $(".nav-links");
+  if (navLinks && !navCyclePill) {
+    const li = el("li", "nav-cycle-item");
+    navCyclePill = el("span", "nav-cycle-pill");
+    navCyclePill.setAttribute("aria-live", "polite");
+    li.append(navCyclePill);
+    navLinks.append(li);
+  }
+
+  let heureForcee = null;
+  const obtenirHeureDecimale = () => {
+    if (typeof heureForcee === "number" && !Number.isNaN(heureForcee)) {
+      return ((heureForcee % 24) + 24) % 24;
+    }
+    const d = new Date();
+    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  };
+
+  const interpolerPalette = (p1, p2, t) => ({
+    haut: lerpArr(p1.haut, p2.haut, t),
+    milieu: lerpArr(p1.milieu, p2.milieu, t),
+    bas: lerpArr(p1.bas, p2.bas, t),
+    halo: lerpArr(p1.halo, p2.halo, t),
+    halo2: lerpArr(p1.halo2, p2.halo2, t),
+    astreHalo: lerpArr(p1.astreHalo, p2.astreHalo, t),
+    voile: lerpArr(p1.voile, p2.voile, t),
+    teinteHaut: lerpArr(p1.teinteHaut, p2.teinteHaut, t),
+    teinteBas: lerpArr(p1.teinteBas, p2.teinteBas, t),
+    nav: lerpArr(p1.nav, p2.nav, t),
+    brillance: lerp(p1.brillance, p2.brillance, t),
+    saturation: lerp(p1.saturation, p2.saturation, t),
+    etoiles: lerp(p1.etoiles, p2.etoiles, t),
+    ombreSoleil: lerpArr(p1.ombreSoleil, p2.ombreSoleil, t),
+    ombreLune: lerpArr(p1.ombreLune, p2.ombreLune, t)
+  });
+
+  const majCycleJourNuit = (saison = saisonCourante) => {
+    const cfg = CYCLE_SAISONS[saison] || CYCLE_SAISONS.hiver;
+    const { lever, coucher, etapes } = cfg;
+    const midi = (lever + coucher) / 2;
+    const h = obtenirHeureDecimale();
+
+    /* Jalons horaires continus sur 24h pour cette saison */
+    const jalons = [
+      { h: 0, p: etapes.nuit },
+      { h: Math.max(0.5, lever - 1.4), p: etapes.nuit },
+      { h: lever - 0.35, p: etapes.aube },
+      { h: lever + 1.15, p: etapes.matin },
+      { h: midi, p: etapes.jour },
+      { h: coucher - 1.35, p: etapes.soiree },
+      { h: coucher + 0.15, p: etapes.crepuscule },
+      { h: Math.min(23.5, coucher + 1.35), p: etapes.nuit },
+      { h: 24, p: etapes.nuit }
+    ];
+
+    let pal = etapes.nuit;
+    for (let i = 0; i < jalons.length - 1; i++) {
+      const a = jalons[i], b = jalons[i + 1];
+      if (h >= a.h && h <= b.h) {
+        const span = Math.max(0.0001, b.h - a.h);
+        const t = borner((h - a.h) / span, 0, 1);
+        /* Courbe douce (smoothstep) pour des transitions naturelles */
+        const ts = t * t * (3 - 2 * t);
+        pal = interpolerPalette(a.p, b.p, ts);
+        break;
+      }
+    }
+
+    /* Trajectoire du soleil (new piskel.png) */
+    const dureeJour = coucher - lever;
+    const progSoleil = (h - lever) / dureeJour;
+    const soleilVisible = h >= lever - 0.55 && h <= coucher + 0.55;
+    let soleilOpacite = 0;
+    if (soleilVisible) {
+      if (h < lever + 0.2) soleilOpacite = borner((h - (lever - 0.55)) / 0.75, 0, 1);
+      else if (h > coucher - 0.2) soleilOpacite = borner((coucher + 0.55 - h) / 0.75, 0, 1);
+      else soleilOpacite = 1;
+    }
+    const pSolClamped = borner(progSoleil, 0, 1);
+    const soleilX = 12 + pSolClamped * 76;
+    const soleilY = 44 - Math.sin(pSolClamped * Math.PI) * 26;
+
+    /* Trajectoire de la lune (lune.png) */
+    const dureeNuit = (24 - coucher) + lever;
+    const depuisCoucher = h >= coucher ? h - coucher : (24 - coucher) + h;
+    const luneVisible = h >= coucher - 0.35 || h <= lever + 0.35;
+    let luneOpacite = 0;
+    if (luneVisible) {
+      if (h >= coucher - 0.35 && h < coucher + 0.45) {
+        luneOpacite = borner((h - (coucher - 0.35)) / 0.8, 0, 1);
+      } else if (h > lever - 0.45 && h <= lever + 0.35) {
+        luneOpacite = borner((lever + 0.35 - h) / 0.8, 0, 1);
+      } else {
+        luneOpacite = 1;
+      }
+    }
+    const pLune = borner(depuisCoucher / dureeNuit, 0, 1);
+    const luneX = 12 + pLune * 76;
+    const luneY = 44 - Math.sin(pLune * Math.PI) * 26;
+
+    /* Position de la source de lumière dominante (soleil le jour, lune la nuit) */
+    const estJour = soleilOpacite >= luneOpacite;
+    const lumX = estJour ? soleilX : luneX;
+    const lumY = estJour ? soleilY : luneY;
+
+    const root = document.documentElement.style;
+    root.setProperty("--ciel-haut", rgb(pal.haut));
+    root.setProperty("--ciel-milieu", rgb(pal.milieu));
+    root.setProperty("--ciel-bas", rgb(pal.bas));
+    root.setProperty("--lumiere-x", `${lumX.toFixed(1)}%`);
+    root.setProperty("--lumiere-y", `${lumY.toFixed(1)}%`);
+    root.setProperty("--lumiere-halo", rgba(pal.halo));
+    root.setProperty("--lumiere-halo-2", rgba(pal.halo2));
+    root.setProperty("--astre-halo", rgba(pal.astreHalo));
+    root.setProperty("--astre-halo-opacite", String(Math.max(soleilOpacite, luneOpacite).toFixed(2)));
+    root.setProperty("--voile-lumiere", rgba(pal.voile));
+    root.setProperty("--voile-teinte", rgba(pal.teinteHaut));
+    root.setProperty("--voile-teinte-bas", rgba(pal.teinteBas));
+    root.setProperty("--voile-opacite", "1");
+    root.setProperty("--nav-bg", rgba(pal.nav));
+    root.setProperty("--etoiles-opacite", pal.etoiles.toFixed(2));
+    root.setProperty("--soleil-ombre", rgba(pal.ombreSoleil));
+    root.setProperty("--lune-ombre", rgba(pal.ombreLune));
+    root.setProperty("--scene-filtre", `brightness(${pal.brillance.toFixed(2)}) saturate(${pal.saturation.toFixed(2)})`);
+
+    astreSoleil.style.left = `${soleilX.toFixed(1)}%`;
+    astreSoleil.style.top = `${soleilY.toFixed(1)}%`;
+    astreSoleil.style.opacity = soleilOpacite.toFixed(2);
+
+    astreLune.style.left = `${luneX.toFixed(1)}%`;
+    astreLune.style.top = `${luneY.toFixed(1)}%`;
+    astreLune.style.opacity = luneOpacite.toFixed(2);
+
+    /* Phase lisible + mise à jour des fenêtres de la cabane */
+    const estNuitMaintenant = pal.etoiles >= 0.45;
+    if (estNuitMaintenant !== estNuitCourante) {
+      estNuitCourante = estNuitMaintenant;
+      dessinerCabane(saison, estNuitCourante);
+    }
+
+    let phase = "🌙 Nuit";
+    if (h >= lever - 0.75 && h < lever + 0.65) phase = "🌅 Aube";
+    else if (h >= lever + 0.65 && h < coucher - 0.75) phase = "☀️ Jour";
+    else if (h >= coucher - 0.75 && h <= coucher + 0.65) phase = "🌇 Crépuscule";
+
+    document.documentElement.dataset.moment = estNuitMaintenant ? "nuit" : "jour";
+
+    const hh = String(Math.floor(h)).padStart(2, "0");
+    const mm = String(Math.floor((h % 1) * 60)).padStart(2, "0");
+    const labelCycle = `${phase} · ${hh}h${mm}`;
+    const titreCycle = `Cycle jour/nuit (${saison}) — Lever ~${Math.floor(lever)}h${String(Math.round((lever % 1) * 60)).padStart(2, "0")}, Coucher ~${Math.floor(coucher)}h${String(Math.round((coucher % 1) * 60)).padStart(2, "0")}`;
+
+    if (cycleBadge) {
+      cycleBadge.textContent = labelCycle;
+      cycleBadge.title = titreCycle;
+    }
+    if (navCyclePill) {
+      navCyclePill.textContent = labelCycle;
+      navCyclePill.title = titreCycle;
+    }
+  };
+
+  /* Helper pratique dans la console pour prévisualiser n'importe quelle heure (ex: testerHeure(21.5), ou null pour l'heure réelle) */
+  window.testerHeure = (heure) => {
+    heureForcee = (heure === null || heure === undefined) ? null : Number(heure);
+    majCycleJourNuit(saisonCourante);
+  };
+
+  /* ===== Mare aux poissons en pixel art (à gauche du décor) ===== */
+  const mareCv = $("#mare");
+  const mareBtn = $("#mare-btn");
+  let mareFrame = 0;
+  let mareTimer = 0;
+  const poissons = [
+    { x: 11, y: 12, dir: 1, vitesse: 0.22, corps: "#f97316", nageoire: "#fdba74" },
+    { x: 27, y: 14, dir: -1, vitesse: 0.16, corps: "#facc15", nageoire: "#fef08a" },
+    { x: 19, y: 15, dir: 1, vitesse: 0.12, corps: "#ef4444", nageoire: "#fca5a5" }
+  ];
+  let saut = null;
+
+  const PALETTES_MARE = {
+    hiver: { bord: "#6e7d8a", pierre: "#9fb0bf", eau1: "#5aa7d4", eau2: "#3b82b5", reflet: "#dff4ff", nenuphar: null },
+    printemps: { bord: "#4d7c4a", pierre: "#8d9991", eau1: "#38a3d1", eau2: "#247ba0", reflet: "#b8ecff", nenuphar: "#4caf50" },
+    ete: { bord: "#558b2f", pierre: "#9c9484", eau1: "#29b6f6", eau2: "#0288d1", reflet: "#d4f5ff", nenuphar: "#43a047" },
+    automne: { bord: "#7a5230", pierre: "#8c7b6b", eau1: "#4a8aa8", eau2: "#2f627a", reflet: "#cde4ee", nenuphar: "#d97706" }
+  };
+
+  const dessinerMare = (saison) => {
+    if (!mareCv) return;
+    const g = mareCv.getContext("2d");
+    const pal = PALETTES_MARE[saison] || PALETTES_MARE.hiver;
+    g.clearRect(0, 0, 44, 20);
+
+    /* Cailloux / bordure de la mare */
+    g.fillStyle = pal.bord;
+    g.fillRect(4, 10, 36, 8);
+    g.fillRect(2, 12, 40, 5);
+    g.fillStyle = pal.pierre;
+    g.fillRect(3, 10, 3, 2);
+    g.fillRect(38, 10, 3, 2);
+    g.fillRect(9, 9, 4, 2);
+    g.fillRect(31, 9, 4, 2);
+
+    /* Eau (ovale pixel-art) */
+    g.fillStyle = pal.eau2;
+    g.fillRect(5, 11, 34, 6);
+    g.fillRect(3, 13, 38, 3);
+    g.fillStyle = pal.eau1;
+    g.fillRect(6, 11, 32, 4);
+    g.fillRect(4, 13, 36, 2);
+
+    /* Reflets animés sur l'eau */
+    g.fillStyle = pal.reflet;
+    const decal = Math.floor(mareFrame / 10) % 3;
+    g.fillRect(8 + decal, 11, 5, 1);
+    g.fillRect(25 - decal, 12, 6, 1);
+    if (saison === "hiver") {
+      g.fillRect(14, 13, 4, 1);
+      g.fillRect(30, 14, 4, 1);
+    }
+
+    /* Nénuphar ou feuille d'automne */
+    if (pal.nenuphar) {
+      g.fillStyle = pal.nenuphar;
+      g.fillRect(32, 11, 4, 2);
+      g.fillRect(33, 10, 2, 1);
+      if (saison === "printemps") {
+        g.fillStyle = "#f472b6";
+        g.fillRect(33, 9, 2, 1);
+      }
+    }
+
+    /* Poissons qui nagent dans la mare */
+    poissons.forEach((p) => {
+      const px = Math.round(p.x);
+      const py = Math.round(p.y);
+      g.fillStyle = p.corps;
+      g.fillRect(px, py, 3, 2);
+      g.fillStyle = p.nageoire;
+      /* Queue du poisson selon sa direction */
+      g.fillRect(p.dir > 0 ? px - 1 : px + 3, py, 1, 2);
+      /* Petit œil */
+      g.fillStyle = "#111827";
+      g.fillRect(p.dir > 0 ? px + 2 : px, py, 1, 1);
+    });
+
+    /* Poisson qui saute hors de l'eau quand on clique */
+    if (saut) {
+      const t = saut.t / saut.duree;
+      const sx = Math.round(saut.x + saut.dir * t * 10);
+      const sy = Math.round(11 - Math.sin(t * Math.PI) * 9);
+      g.fillStyle = "#f97316";
+      g.fillRect(sx, sy, 3, 2);
+      g.fillStyle = "#fdba74";
+      g.fillRect(saut.dir > 0 ? sx - 1 : sx + 3, sy + 1, 1, 1);
+      /* Éclaboussures au départ et à l'arrivée */
+      if (t < 0.25 || t > 0.78) {
+        g.fillStyle = "#e0f7ff";
+        g.fillRect(sx - 1, 10, 1, 1);
+        g.fillRect(sx + 3, 9, 1, 1);
+        g.fillRect(sx + 1, 10, 1, 1);
+      }
+    }
+  };
+
+  const initMare = () => {
+    if (!mareCv) return;
+    dessinerMare(saisonCourante);
+    if (mareTimer || calme) return;
+    let mareVisible = true;
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(([e]) => { mareVisible = e.isIntersecting; }, { threshold: 0.05 });
+      io.observe(mareCv);
+    }
+    mareTimer = setInterval(() => {
+      if (document.hidden || !mareVisible) return;
+      mareFrame += 1;
+      poissons.forEach((p) => {
+        p.x += p.dir * p.vitesse;
+        if (p.x > 34) { p.x = 34; p.dir = -1; }
+        if (p.x < 7) { p.x = 7; p.dir = 1; }
+      });
+      if (saut) {
+        saut.t += 1;
+        if (saut.t >= saut.duree) saut = null;
+      }
+      dessinerMare(saisonCourante);
+    }, 90);
+  };
+
+  if (mareBtn) {
+    mareBtn.addEventListener("click", () => {
+      if (saut) return;
+      saut = { x: 14 + Math.random() * 10, dir: Math.random() < 0.5 ? 1 : -1, t: 0, duree: 14 };
+      dessinerMare(saisonCourante);
+    });
+  }
+
   /* ===== Gestion des saisons ===== */
   const SAISONS = ["hiver", "printemps", "ete", "automne"];
   const saisonBtns = document.querySelectorAll(".saison-btn");
@@ -476,15 +1045,20 @@
       pierreGif.alt = GIF_SAISONS[valide].alt;
       pierreGif.hidden = false;
     }
-    dessinerSol(valide); dessinerArbres(valide); dessinerCabane(valide); majParticules(valide);
+    dessinerSol(valide); dessinerArbres(valide); dessinerMare(valide); majParticules(valide); majCycleJourNuit(valide); dessinerCabane(valide, estNuitCourante);
   };
   saisonBtns.forEach((b) => b.addEventListener("click", () => appliquerSaison(b.dataset.saison)));
   let saisonInit = "hiver";
   try { saisonInit = localStorage.getItem("saison-theme") || "hiver"; } catch {}
+  /* Applique tout de suite la lumière de l'heure actuelle pour éviter un flash */
+  majCycleJourNuit(saisonInit);
+  setInterval(() => { if (!document.hidden) majCycleJourNuit(saisonCourante); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) majCycleJourNuit(saisonCourante); });
   /* Déferre les animations non critiques hors écran pour accélérer le chargement initial */
   const demarrerVisuels = () => {
     appliquerSaison(saisonInit);
     initAnimaux();
+    initMare();
   };
   if ("requestIdleCallback" in window) requestIdleCallback(demarrerVisuels, { timeout: 600 });
   else setTimeout(demarrerVisuels, 60);
