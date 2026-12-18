@@ -268,30 +268,43 @@
     </form>
   `;
 
+  const buildLetterAvatarDataUrl = (username) => {
+    const letter = ((username || "?").trim().slice(0, 1) || "?").toUpperCase();
+    const cv = document.createElement("canvas");
+    cv.width = 64; cv.height = 64;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#cde8d6";
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#13422a";
+    g.font = "800 34px system-ui, -apple-system, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(letter, 32, 34);
+    return cv.toDataURL();
+  };
+
   const renderAvatarInto = (el, avatarValue, username) => {
     if (!el) return;
     el.replaceChildren();
     const val = avatarValue || "preset:letter";
+    const img = document.createElement("img");
     if (val === "preset:pierre") {
-      const img = document.createElement("img");
       img.src = getPierreAvatarSrc();
-      img.alt = "Avatar Pierre";
+      img.alt = "Pierre";
       img.className = "pixel-img";
-      el.append(img);
     } else if (val === "preset:chat") {
-      const img = document.createElement("img");
       img.src = CHAT_AVATAR_URL;
-      img.alt = "Avatar Le chat";
+      img.alt = "Le chat";
       img.className = "pixel-img";
-      el.append(img);
     } else if (val.startsWith("data:image/")) {
-      const img = document.createElement("img");
       img.src = val;
-      img.alt = `Avatar de ${username || ""}`;
-      el.append(img);
+      img.alt = "";
+      img.onerror = () => { img.onerror = null; img.src = buildLetterAvatarDataUrl(username); };
     } else {
-      el.textContent = (username || "?").trim().slice(0, 1).toUpperCase() || "?";
+      img.src = buildLetterAvatarDataUrl(username);
+      img.alt = "";
     }
+    el.append(img);
   };
 
   const applyStatusDots = (status) => {
