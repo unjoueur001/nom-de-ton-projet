@@ -894,87 +894,105 @@
     majCycleJourNuit(saisonCourante);
   };
 
-  /* ===== Rivière / mare aux poissons creusée dans le sol (à gauche du décor) ===== */
+  /* ===== Rivière creusée dans le sol avec petit pont en bois, poissons et axolotls ===== */
   const mareCv = $("#mare");
   const mareBtn = $("#mare-btn");
   let mareFrame = 0;
   let mareTimer = 0;
   const poissons = [
-    { x: 12, y: 15, dir: 1, vitesse: 0.24, corps: "#f97316", nageoire: "#fdba74" },
-    { x: 36, y: 17, dir: -1, vitesse: 0.18, corps: "#facc15", nageoire: "#fef08a" },
-    { x: 24, y: 19, dir: 1, vitesse: 0.14, corps: "#ef4444", nageoire: "#fca5a5" }
+    { x: 12, y: 17, dir: 1, vitesse: 0.26, corps: "#f97316", nageoire: "#fdba74" },
+    { x: 44, y: 20, dir: -1, vitesse: 0.19, corps: "#ef4444", nageoire: "#fca5a5" }
+  ];
+  const axolotls = [
+    { x: 18, y: 23, dir: 1, vitesse: 0.13, corps: "#f9a8d4", ventre: "#fbcfe8", branchies: "#ec4899" },
+    { x: 40, y: 26, dir: -1, vitesse: 0.11, corps: "#fde047", ventre: "#fef9c3", branchies: "#f97316" }
   ];
   let saut = null;
 
   const PALETTES_MARE = {
-    hiver: { berge: "#d8ecf7", terre: "#5a3d28", pierre: "#8fa2b2", eau1: "#63b3df", eau2: "#3b82b5", eau3: "#235a85", reflet: "#eef9ff", nenuphar: null },
-    printemps: { berge: "#4ea84b", terre: "#684222", pierre: "#8d9991", eau1: "#38a3d1", eau2: "#247ba0", eau3: "#175470", reflet: "#c2f0ff", nenuphar: "#4caf50" },
-    ete: { berge: "#5cb83b", terre: "#6f4522", pierre: "#9c9484", eau1: "#29b6f6", eau2: "#0288d1", eau3: "#015c91", reflet: "#d8f7ff", nenuphar: "#43a047" },
-    automne: { berge: "#c26d27", terre: "#5f391d", pierre: "#8c7b6b", eau1: "#4a8aa8", eau2: "#2f627a", eau3: "#1e4254", reflet: "#d2e8f2", nenuphar: "#d97706" }
+    hiver: { berge: "#e2f2fc", terre: "#5a3d28", pierre: "#93a7b8", eau1: "#6ec1e8", eau2: "#3b8bc2", eau3: "#215a87", reflet: "#f0fbff", algue: "#2e7d6b" },
+    printemps: { berge: "#4ea84b", terre: "#684222", pierre: "#8d9991", eau1: "#42b8e0", eau2: "#2486b5", eau3: "#16597a", reflet: "#cbf4ff", algue: "#3fa34d" },
+    ete: { berge: "#5cb83b", terre: "#6f4522", pierre: "#9c9484", eau1: "#38c6ff", eau2: "#0292d6", eau3: "#015d91", reflet: "#e0f8ff", algue: "#2e9e44" },
+    automne: { berge: "#c26d27", terre: "#5f391d", pierre: "#8c7b6b", eau1: "#529bba", eau2: "#316e8a", eau3: "#1d465c", reflet: "#d7edf7", algue: "#4f7a44" }
+  };
+
+  const dessinerAxolotl = (g, a) => {
+    const x = Math.round(a.x);
+    const y = Math.round(a.y);
+    const d = a.dir;
+    /* Corps & queue */
+    g.fillStyle = a.corps;
+    g.fillRect(x, y, 5, 2);
+    g.fillRect(d > 0 ? x - 3 : x + 5, y + 1, 3, 1);
+    /* Ventre plus clair */
+    g.fillStyle = a.ventre;
+    g.fillRect(x + 1, y + 1, 3, 1);
+    /* Petites pattes */
+    g.fillStyle = a.corps;
+    g.fillRect(x + 1, y + 2, 1, 1);
+    g.fillRect(x + 3, y + 2, 1, 1);
+    /* Branchies (plumes caractéristiques sur la tête) */
+    g.fillStyle = a.branchies;
+    const gx = d > 0 ? x + 3 : x + 1;
+    g.fillRect(gx, y - 1, 1, 1);
+    g.fillRect(gx + (d > 0 ? -1 : 1), y - 1, 1, 1);
+    g.fillRect(d > 0 ? x + 5 : x - 1, y, 1, 1);
+    /* Petit œil noir */
+    g.fillStyle = "#111827";
+    g.fillRect(d > 0 ? x + 4 : x, y, 1, 1);
   };
 
   const dessinerMare = (saison) => {
     if (!mareCv) return;
     const g = mareCv.getContext("2d");
     const pal = PALETTES_MARE[saison] || PALETTES_MARE.hiver;
-    g.clearRect(0, 0, 56, 24);
+    g.clearRect(0, 0, 64, 32);
 
-    /* Lit creusé dans la terre (bords arrondis en escalier façon rivière) */
+    /* ===== Coupe de la rivière creusée dans le sol (y = 14..31) ===== */
     g.fillStyle = pal.terre;
-    g.fillRect(4, 12, 48, 10);
-    g.fillRect(2, 14, 52, 7);
-    g.fillRect(7, 22, 42, 2);
+    g.fillRect(2, 14, 60, 17);
+    g.fillRect(5, 30, 54, 2);
 
-    /* Eau en 3 couches de profondeur */
+    /* Eau transparente en 3 strates pour bien voir dedans */
     g.fillStyle = pal.eau3;
-    g.fillRect(5, 13, 46, 9);
-    g.fillRect(3, 15, 50, 5);
+    g.fillRect(4, 15, 56, 15);
+    g.fillRect(7, 29, 50, 2);
     g.fillStyle = pal.eau2;
-    g.fillRect(6, 13, 44, 7);
-    g.fillRect(4, 15, 48, 4);
+    g.fillRect(5, 15, 54, 11);
     g.fillStyle = pal.eau1;
-    g.fillRect(7, 13, 42, 4);
-    g.fillRect(5, 14, 46, 2);
+    g.fillRect(6, 15, 52, 5);
 
-    /* Berges d'herbe / neige qui surplombent légèrement la rivière */
-    g.fillStyle = pal.berge;
-    g.fillRect(1, 12, 7, 2);
-    g.fillRect(48, 12, 7, 2);
-    g.fillRect(2, 11, 5, 1);
-    g.fillRect(49, 11, 5, 1);
-    g.fillRect(14, 12, 4, 1);
-    g.fillRect(36, 12, 5, 1);
-
-    /* Petits galets sur les rives */
+    /* Fond de rivière : petits galets et algues qui ondulent */
+    const ondule = Math.floor(mareFrame / 8) % 2;
     g.fillStyle = pal.pierre;
-    g.fillRect(6, 11, 3, 2);
-    g.fillRect(47, 11, 3, 2);
-    g.fillRect(9, 21, 4, 2);
-    g.fillRect(41, 21, 3, 2);
+    g.fillRect(8, 29, 4, 2);
+    g.fillRect(24, 29, 5, 2);
+    g.fillRect(47, 29, 4, 2);
+    g.fillStyle = pal.algue;
+    g.fillRect(14, 27, 1, 3);
+    g.fillRect(14 + ondule, 25, 1, 2);
+    g.fillRect(51, 26, 1, 4);
+    g.fillRect(51 - ondule, 24, 1, 2);
 
-    /* Courant animé (vagues qui défilent comme une rivière) */
+    /* Berges d'herbe / neige à gauche et à droite */
+    g.fillStyle = pal.berge;
+    g.fillRect(0, 13, 8, 2);
+    g.fillRect(56, 13, 8, 2);
+    g.fillRect(1, 12, 6, 1);
+    g.fillRect(57, 12, 6, 1);
+
+    /* Courant animé + bulles qui montent */
     g.fillStyle = pal.reflet;
-    const courant = Math.floor(mareFrame / 5) % 12;
-    g.fillRect(8 + courant, 14, 5, 1);
-    g.fillRect(28 + ((courant + 5) % 12), 15, 6, 1);
-    g.fillRect(16 + ((courant + 8) % 12), 18, 4, 1);
-    if (saison === "hiver") {
-      g.fillRect(10, 13, 6, 1);
-      g.fillRect(38, 13, 6, 1);
-    }
+    const courant = Math.floor(mareFrame / 4) % 16;
+    g.fillRect(7 + courant, 16, 6, 1);
+    g.fillRect(28 + ((courant + 7) % 16), 17, 6, 1);
+    g.fillRect(16 + ((courant + 11) % 16), 21, 4, 1);
+    /* Bulles */
+    const bulleY = 27 - (mareFrame % 12);
+    g.fillRect(22, bulleY, 1, 1);
+    g.fillRect(43, 27 - ((mareFrame + 6) % 12), 1, 1);
 
-    /* Nénuphar ou feuille d'automne flottante */
-    if (pal.nenuphar) {
-      g.fillStyle = pal.nenuphar;
-      g.fillRect(40, 14, 5, 2);
-      g.fillRect(41, 13, 3, 1);
-      if (saison === "printemps") {
-        g.fillStyle = "#f472b6";
-        g.fillRect(42, 12, 2, 1);
-      }
-    }
-
-    /* Poissons qui nagent dans la rivière */
+    /* Poissons dans la rivière */
     poissons.forEach((p) => {
       const px = Math.round(p.x);
       const py = Math.round(p.y);
@@ -986,20 +1004,53 @@
       g.fillRect(p.dir > 0 ? px + 2 : px, py, 1, 1);
     });
 
-    /* Poisson qui saute au-dessus de la rivière quand on clique */
+    /* Axolotls (rose & doré) dans la rivière */
+    axolotls.forEach((a) => dessinerAxolotl(g, a));
+
+    /* ===== Petit pont en bois arqué par-dessus la rivière (y = 5..14) ===== */
+    /* Piliers de soutien */
+    g.fillStyle = "#5c371c";
+    g.fillRect(10, 9, 2, 6);
+    g.fillRect(52, 9, 2, 6);
+    g.fillRect(24, 7, 2, 5);
+    g.fillRect(38, 7, 2, 5);
+
+    /* Rambarde supérieure arquée */
+    g.fillStyle = "#a46a3c";
+    g.fillRect(9, 8, 8, 1);
+    g.fillRect(17, 7, 7, 1);
+    g.fillRect(24, 6, 16, 1);
+    g.fillRect(40, 7, 7, 1);
+    g.fillRect(47, 8, 8, 1);
+
+    /* Tablier / planches du pont */
+    g.fillStyle = "#8a5329";
+    g.fillRect(7, 12, 10, 2);
+    g.fillRect(17, 11, 7, 2);
+    g.fillRect(24, 10, 16, 2);
+    g.fillRect(40, 11, 7, 2);
+    g.fillRect(47, 12, 10, 2);
+    /* Détails planches claires */
+    g.fillStyle = "#c28550";
+    for (let x = 8; x <= 54; x += 4) {
+      const py = x < 17 || x > 46 ? 12 : x < 24 || x > 39 ? 11 : 10;
+      g.fillRect(x, py, 2, 1);
+    }
+
+    /* Saut d'un poisson ou axolotl au-dessus du pont/de l'eau au clic */
     if (saut) {
       const t = saut.t / saut.duree;
-      const sx = Math.round(saut.x + saut.dir * t * 12);
-      const sy = Math.round(13 - Math.sin(t * Math.PI) * 11);
-      g.fillStyle = "#f97316";
-      g.fillRect(sx, sy, 3, 2);
-      g.fillStyle = "#fdba74";
-      g.fillRect(saut.dir > 0 ? sx - 1 : sx + 3, sy + 1, 1, 1);
+      const sx = Math.round(saut.x + saut.dir * t * 14);
+      const sy = Math.round(14 - Math.sin(t * Math.PI) * 12);
+      g.fillStyle = saut.estAxolotl ? "#f9a8d4" : "#f97316";
+      g.fillRect(sx, sy, 4, 2);
+      g.fillStyle = saut.estAxolotl ? "#ec4899" : "#fdba74";
+      g.fillRect(saut.dir > 0 ? sx - 1 : sx + 4, sy + 1, 1, 1);
       if (t < 0.25 || t > 0.78) {
         g.fillStyle = "#e0f7ff";
-        g.fillRect(sx - 1, 12, 1, 1);
-        g.fillRect(sx + 3, 11, 1, 1);
-        g.fillRect(sx + 1, 12, 1, 1);
+        g.fillRect(sx - 1, 14, 1, 1);
+        g.fillRect(sx + 4, 13, 1, 1);
+        g.fillRect(sx + 1, 14, 1, 1);
       }
     }
   };
@@ -1018,8 +1069,13 @@
       mareFrame += 1;
       poissons.forEach((p) => {
         p.x += p.dir * p.vitesse;
-        if (p.x > 45) { p.x = 45; p.dir = -1; }
+        if (p.x > 53) { p.x = 53; p.dir = -1; }
         if (p.x < 8) { p.x = 8; p.dir = 1; }
+      });
+      axolotls.forEach((a) => {
+        a.x += a.dir * a.vitesse;
+        if (a.x > 50) { a.x = 50; a.dir = -1; }
+        if (a.x < 10) { a.x = 10; a.dir = 1; }
       });
       if (saut) {
         saut.t += 1;
@@ -1032,7 +1088,13 @@
   if (mareBtn) {
     mareBtn.addEventListener("click", () => {
       if (saut) return;
-      saut = { x: 18 + Math.random() * 14, dir: Math.random() < 0.5 ? 1 : -1, t: 0, duree: 14 };
+      saut = {
+        x: 18 + Math.random() * 18,
+        dir: Math.random() < 0.5 ? 1 : -1,
+        t: 0,
+        duree: 14,
+        estAxolotl: Math.random() < 0.5
+      };
       dessinerMare(saisonCourante);
     });
   }

@@ -887,6 +887,7 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
 }
 .scene {
   position: relative;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -1037,6 +1038,8 @@ h1 { margin-top: 0; color: #fff; letter-spacing: -0.02em; }
 }
 
 .sol {
+  position: relative;
+  z-index: 1;
   padding-top: 32px;
   background-color: #7a4b24;
   background-image: var(--herbe, none), var(--terre, none);
@@ -1656,13 +1659,13 @@ html.auth-locked body > *:not(#auth-overlay) {
 }
 .cookie-close:hover { background: #d6e7dc; }
 
-/* ===== Mare / rivière aux poissons creusée dans le sol (côté gauche du décor) ===== */
+/* ===== Rivière creusée dans le sol avec pont en bois, poissons & axolotls ===== */
 .mare-bloc {
   position: relative;
   z-index: 6;
   flex-shrink: 0;
   align-self: flex-end;
-  margin-bottom: -34px;
+  margin-bottom: -44px;
 }
 .mare-btn {
   display: block;
@@ -1675,13 +1678,13 @@ html.auth-locked body > *:not(#auth-overlay) {
 .mare-btn:hover { filter: brightness(1.06); }
 .mare-canvas {
   display: block;
-  width: 168px;
-  height: 72px;
+  width: 192px;
+  height: 96px;
   image-rendering: pixelated;
 }
 @media (max-width: 720px) {
-  .mare-bloc { margin-bottom: -24px; }
-  .mare-canvas { width: 120px; height: 52px; }
+  .mare-bloc { margin-bottom: -32px; }
+  .mare-canvas { width: 136px; height: 68px; }
 }
 
 /* ===== Studio Créateur : Polices, Couleurs & Styles de posts (dont 16-bit) ===== */
