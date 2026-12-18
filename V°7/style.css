@@ -2488,3 +2488,58 @@ html.auth-locked body > *:not(#auth-overlay) {
 .event-toggle-btn {
   border-style: dashed;
 }
+
+/* ===== Crédits personnalisés (ajout sans code pour Unjoueur001) ===== */
+.custom-credit-item { position: relative; }
+.credit-del-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(180, 35, 24, 0.14);
+  color: #b42318;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.credit-del-btn:hover { background: #b42318; color: #fff; }
+.credits-admin-wrap {
+  margin: 14px auto 8px;
+  max-width: 520px;
+  text-align: center;
+}
+.credits-admin-wrap[hidden], .credit-add-form[hidden] { display: none !important; }
+.credit-add-toggle {
+  border: 1px dashed rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.credit-add-toggle:hover { background: rgba(255, 255, 255, 0.25); }
+.credit-add-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 253, 245, 0.96);
+  color: var(--texte);
+  text-align: left;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+.credit-add-form input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #c7d9ce;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.88rem;
+}
+.credit-form-actions { display: flex; gap: 8px; align-items: center; }

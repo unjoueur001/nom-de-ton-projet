@@ -238,12 +238,145 @@
     }
   });
 
+  /* ===== Crédits personnalisés (ajout & suppression sans code pour Unjoueur001) ===== */
+  const creditsFooter = document.getElementById("credits");
+  const creditsList = creditsFooter?.querySelector("ul");
+  let customCredits = [];
+  let creditsAdminWrap = null;
+
+  const renderCustomCredits = () => {
+    if (!creditsList) return;
+    creditsList.querySelectorAll("li.custom-credit-item").forEach((el) => el.remove());
+    const admin = isAdmin(getCurrentUser());
+    if (creditsAdminWrap) creditsAdminWrap.hidden = !admin;
+
+    customCredits.forEach((c) => {
+      const li = document.createElement("li");
+      li.className = "reveal visible custom-credit-item";
+      const sp = document.createElement("span");
+      sp.textContent = c.label;
+      const st = document.createElement("strong");
+      if (c.link) {
+        const a = document.createElement("a");
+        a.href = c.link;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.style.color = "inherit";
+        a.textContent = `${c.value} ↗`;
+        st.appendChild(a);
+      } else {
+        st.textContent = c.value;
+      }
+      li.append(sp, st);
+
+      if (admin) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "credit-del-btn";
+        del.setAttribute("aria-label", `Supprimer ${c.value}`);
+        del.textContent = "✕";
+        del.addEventListener("click", async () => {
+          if (!confirm(`Supprimer le crédit « ${c.label} : ${c.value} » ?`)) return;
+          const r = await fetch(`${API_BASE}/api/credits/${c.id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${getToken()}` }
+          });
+          if (r.ok) loadCustomCredits();
+        });
+        li.appendChild(del);
+      }
+      creditsList.appendChild(li);
+    });
+  };
+
+  const loadCustomCredits = async () => {
+    if (!creditsList) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/credits`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.credits)) {
+        customCredits = data.credits;
+        renderCustomCredits();
+      }
+    } catch {}
+  };
+
+  if (creditsFooter && creditsList) {
+    creditsAdminWrap = document.createElement("div");
+    creditsAdminWrap.className = "credits-admin-wrap";
+    creditsAdminWrap.hidden = !isAdmin(getCurrentUser());
+    creditsAdminWrap.innerHTML = `
+      <button type="button" id="credit-open-btn" class="credit-add-toggle">+ Ajouter un crédit</button>
+      <form id="credit-add-form" class="credit-add-form" hidden>
+        <input id="credit-in-label" type="text" maxlength="80" required placeholder="Rôle (ex: Musique, Idée, Ami...)">
+        <input id="credit-in-value" type="text" maxlength="100" required placeholder="Nom (ex: Pseudo ou outil)">
+        <input id="credit-in-link" type="url" maxlength="500" placeholder="Lien optionnel (https://...)">
+        <div class="credit-form-actions">
+          <button type="submit" id="credit-submit-btn" class="btn btn-primary">Ajouter</button>
+          <button type="button" id="credit-cancel-btn" class="notif-cancel-btn">Annuler</button>
+        </div>
+        <p id="credit-status" class="studio-status" role="status" aria-live="polite"></p>
+      </form>
+    `;
+    creditsList.insertAdjacentElement("afterend", creditsAdminWrap);
+
+    const openBtn = creditsAdminWrap.querySelector("#credit-open-btn");
+    const addForm = creditsAdminWrap.querySelector("#credit-add-form");
+    const cancelBtn = creditsAdminWrap.querySelector("#credit-cancel-btn");
+    const cLabel = creditsAdminWrap.querySelector("#credit-in-label");
+    const cValue = creditsAdminWrap.querySelector("#credit-in-value");
+    const cLink = creditsAdminWrap.querySelector("#credit-in-link");
+    const cStatus = creditsAdminWrap.querySelector("#credit-status");
+    const cSubmit = creditsAdminWrap.querySelector("#credit-submit-btn");
+
+    openBtn?.addEventListener("click", () => {
+      if (addForm) addForm.hidden = !addForm.hidden;
+      if (addForm && !addForm.hidden) cLabel?.focus();
+    });
+    cancelBtn?.addEventListener("click", () => {
+      if (addForm) addForm.hidden = true;
+      if (cStatus) cStatus.textContent = "";
+    });
+    addForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const label = cLabel?.value.trim() || "";
+      const value = cValue?.value.trim() || "";
+      const link = cLink?.value.trim() || "";
+      if (!label || !value) return;
+      if (cSubmit) cSubmit.disabled = true;
+      if (cStatus) { cStatus.textContent = "Ajout…"; cStatus.dataset.error = "false"; }
+      try {
+        const res = await fetch(`${API_BASE}/api/credits`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getToken()}`
+          },
+          body: JSON.stringify({ label, value, link })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `Erreur ${res.status}`);
+        addForm.reset();
+        addForm.hidden = true;
+        if (cStatus) cStatus.textContent = "";
+        await loadCustomCredits();
+      } catch (err) {
+        if (cStatus) { cStatus.textContent = err.message; cStatus.dataset.error = "true"; }
+      } finally {
+        if (cSubmit) cSubmit.disabled = false;
+      }
+    });
+  }
+
   document.addEventListener("auth:change", () => {
     mountGearButton();
     applyConfigToDom();
+    renderCustomCredits();
     loadPageConfig();
   });
 
   applyConfigToDom();
   loadPageConfig();
+  loadCustomCredits();
 })();

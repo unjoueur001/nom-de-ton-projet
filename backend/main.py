@@ -343,6 +343,17 @@ def init_db() -> None:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS custom_credits (
+                    id SERIAL PRIMARY KEY,
+                    label TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    link TEXT NOT NULL DEFAULT '',
+                    created_at BIGINT NOT NULL
+                )
+                """
+            )
         else:
             conn.execute(
                 """
@@ -493,6 +504,17 @@ def init_db() -> None:
                     subtitle TEXT NOT NULL DEFAULT '',
                     blocks_json TEXT NOT NULL DEFAULT '[]',
                     updated_at INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS custom_credits (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    label TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    link TEXT NOT NULL DEFAULT '',
+                    created_at INTEGER NOT NULL
                 )
                 """
             )
@@ -826,6 +848,12 @@ class PageConfigBody(BaseModel):
     title: Optional[str] = None
     subtitle: Optional[str] = None
     blocks: Optional[list[dict[str, Any]]] = None
+
+
+class CreditBody(BaseModel):
+    label: str
+    value: str
+    link: Optional[str] = ""
 
 
 def require_admin_user(user: dict = Depends(get_current_user)) -> dict:
@@ -1501,3 +1529,61 @@ def update_page_config(page_key: str, body: PageConfigBody, _user: dict = Depend
         "blocks": blocks,
         "updated_at": now,
     }
+
+
+@app.get("/api/credits")
+def list_custom_credits() -> dict:
+    with get_db() as conn:
+        rows = db_fetchall(conn, "SELECT * FROM custom_credits ORDER BY id ASC LIMIT 60")
+    return {
+        "credits": [
+            {
+                "id": r["id"],
+                "label": r["label"],
+                "value": r["value"],
+                "link": r.get("link") or "",
+                "created_at": r["created_at"],
+            }
+            for r in rows
+        ]
+    }
+
+
+@app.post("/api/credits")
+def create_custom_credit(body: CreditBody, _user: dict = Depends(require_admin_user)) -> dict:
+    label = (body.label or "").strip()
+    value = (body.value or "").strip()
+    link = (body.link or "").strip()[:500]
+    if not label or len(label) > 80:
+        raise HTTPException(status_code=400, detail="Le rôle/titre doit contenir entre 1 et 80 caractères.")
+    if not value or len(value) > 100:
+        raise HTTPException(status_code=400, detail="Le nom/valeur doit contenir entre 1 et 100 caractères.")
+    if link and not (link.startswith("http://") or link.startswith("https://")):
+        raise HTTPException(status_code=400, detail="Le lien doit commencer par http:// ou https://.")
+    now = int(time.time())
+    with get_db() as conn:
+        if USE_PG:
+            inserted = db_fetchone(
+                conn,
+                "INSERT INTO custom_credits (label, value, link, created_at) VALUES (?, ?, ?, ?) RETURNING id",
+                (label, value, link, now),
+            )
+            cid = inserted["id"]
+        else:
+            cur = db_execute(
+                conn,
+                "INSERT INTO custom_credits (label, value, link, created_at) VALUES (?, ?, ?, ?)",
+                (label, value, link, now),
+            )
+            cid = cur.lastrowid
+    return {"credit": {"id": cid, "label": label, "value": value, "link": link, "created_at": now}}
+
+
+@app.delete("/api/credits/{credit_id}")
+def delete_custom_credit(credit_id: int, _user: dict = Depends(require_admin_user)) -> dict[str, bool]:
+    with get_db() as conn:
+        existing = db_fetchone(conn, "SELECT id FROM custom_credits WHERE id = ?", (credit_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Crédit introuvable.")
+        db_execute(conn, "DELETE FROM custom_credits WHERE id = ?", (credit_id,))
+    return {"ok": True}
